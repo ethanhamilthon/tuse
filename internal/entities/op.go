@@ -9,6 +9,7 @@ import (
 type OpKind string
 
 const (
+	OpDocs   OpKind = "docs"
 	OpRead   OpKind = "read"
 	OpWrite  OpKind = "write"
 	OpEdits  OpKind = "edits"

@@ -33,6 +33,7 @@ type VM struct {
 	cfg    entities.CodeParams
 	bg     context.Context
 	onTask func(entities.Task)
+	report func(entities.Op)
 	asker  Asker
 	tasks  atomic.Int32
 }
@@ -84,11 +85,11 @@ func (v *VM) Call(ctx context.Context, args string, report func(entities.Op)) en
 	return v.run(ctx, p[entities.CodeArg], report)
 }
 
-func newRuntime() *goja.Runtime {
+func (v *VM) newRuntime() *goja.Runtime {
 	rt := goja.New()
 	rt.SetMaxCallStackSize(maxCallStack)
 	rt.SetFieldNameMapper(goja.TagFieldNameMapper(jsonTag, true))
-	bindDocs(rt)
+	v.bindDocs(rt)
 	return rt
 }
 
@@ -96,7 +97,7 @@ func (v *VM) run(ctx context.Context, code string, report func(entities.Op)) ent
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	if v.rt == nil {
-		v.rt = newRuntime()
+		v.rt = v.newRuntime()
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
@@ -107,6 +108,8 @@ func (v *VM) run(ctx context.Context, code string, report func(entities.Op)) ent
 	c.rt.ClearInterrupt()
 	stop := context.AfterFunc(ctx, func() { c.rt.Interrupt(context.Cause(ctx)) })
 	defer stop()
+	v.report = report
+	defer func() { v.report = nil }()
 	c.bind()
 	if _, err := c.rt.RunString("{" + code + "\n}"); err != nil {
 		fmt.Fprintf(&c.out, "%s%v\n", errorPrefix, err)

@@ -39,4 +39,4 @@ Model and effort are stored per session. On start Tuse uses the model of the las
 - When the agent asks a question, its options are suggested; type your own answer if it allows one.
 
 ## Transcript
-Scripts are shown as operations: `[read] file · 1-200`, `[grep] pattern dir`, `[bash] cmd · cwd`, `[spawn] cmd`, `[edits] file +1/-1` with a numbered diff, `[ask] question · answer`.
+Scripts are shown as operations: `[docs] config` (reading `docs.config`, likewise for `main` and `cli`), `[read] file · 1-200`, `[grep] pattern dir`, `[bash] cmd · cwd`, `[spawn] cmd`, `[edits] file +1/-1` with a numbered diff, `[ask] question · answer`.

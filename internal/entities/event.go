@@ -1,5 +1,9 @@
 package entities
 
+import "errors"
+
+var ErrStopped = errors.New("stopped")
+
 type Event interface{ event() }
 
 type Sink func(Event)

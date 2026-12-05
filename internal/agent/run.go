@@ -27,8 +27,8 @@ func (a *Agent) Send(m entities.Message) {
 
 func (a *Agent) run(ctx context.Context, first entities.Message) {
 	err := a.loop(ctx, first)
-	if errors.Is(context.Cause(ctx), errStopped) {
-		err = errStopped
+	if errors.Is(context.Cause(ctx), entities.ErrStopped) {
+		err = entities.ErrStopped
 	}
 	a.mu.Lock()
 	a.session.History = a.session.History.Repair()

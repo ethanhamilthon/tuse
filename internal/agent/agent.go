@@ -30,7 +30,6 @@ var (
 	ErrBusy     = errors.New("the agent is running; stop it first")
 	ErrNoModel  = errors.New("no model selected; pick one with /models")
 	errNoTarget = errors.New("unknown provider")
-	errStopped  = errors.New("stopped")
 )
 
 type Agent struct {
@@ -104,7 +103,7 @@ func (a *Agent) Stop() {
 	defer a.mu.Unlock()
 	a.queue = nil
 	if a.cancel != nil {
-		a.cancel(errStopped)
+		a.cancel(entities.ErrStopped)
 	}
 }
 

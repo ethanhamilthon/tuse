@@ -27,24 +27,19 @@ type snapshot struct {
 	ContextTokens int64
 }
 
-func openSessions() (*sessions, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return nil, err
-	}
+func openSessions(path string) (*sessions, error) {
 	project, err := os.Getwd()
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Join(home, ".tuse", "sessions")
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dir, "history.db"))
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		return nil, err
 	}
-	_, err = db.Exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, project TEXT NOT NULL, data BLOB NOT NULL, updated INTEGER NOT NULL)`)
+	_, err = db.Exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, project TEXT NOT NULL, data BLOB NOT NULL, updated INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS models (provider TEXT NOT NULL, model TEXT NOT NULL, PRIMARY KEY (provider, model))`)
 	if err != nil {
 		db.Close()
 		return nil, err

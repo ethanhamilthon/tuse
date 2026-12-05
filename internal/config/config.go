@@ -22,10 +22,9 @@ type file struct {
 		LoadProject *bool `toml:"load_project"`
 	}
 	Providers map[string]struct {
-		Base   string
-		Key    string
-		Proto  string
-		Models []string
+		Base  string
+		Key   string
+		Proto string
 	}
 	Systems   map[string]entities.Complete
 	Completes map[string]entities.Complete
@@ -68,8 +67,8 @@ func Load(path string) (entities.Config, error) {
 		f.Completes[name] = resolve(dir, c)
 	}
 	providers := f.providers(meta)
-	if !slices.ContainsFunc(providers, func(p entities.Provider) bool { return len(p.Models) > 0 }) {
-		return entities.Config{}, errors.New("no models configured in providers")
+	if len(providers) == 0 {
+		return entities.Config{}, errors.New("no providers configured")
 	}
 	return entities.Config{
 		System:    system,
@@ -87,11 +86,10 @@ func (f *file) providers(meta toml.MetaData) []entities.Provider {
 		}
 		p := f.Providers[key[1]]
 		out = append(out, entities.Provider{
-			Name:   key[1],
-			Base:   p.Base,
-			Key:    expandEnv(p.Key),
-			Proto:  entities.Proto(p.Proto),
-			Models: p.Models,
+			Name:  key[1],
+			Base:  p.Base,
+			Key:   expandEnv(p.Key),
+			Proto: entities.Proto(p.Proto),
 		})
 	}
 	return out

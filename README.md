@@ -16,7 +16,6 @@ Tuse - третий вариант. Single TOML config, no bloat, no plugins, an
 base = ""
 key = ""
 proto = "responses"
-models = ["gpt-5.1"]
 ```
 
 3. Запускай `tuse` в терминале и начни промптить свои идеи
@@ -34,7 +33,11 @@ load_project = false
 
 ## Models and effort
 
-`/models` lists every `provider/model` from `[providers.*] models`, `/efforts` switches between `low`, `medium` and `high`. The choice is stored in the current session only. On start Tuse uses the model of the last session in the current directory, then the last session anywhere, then the first configured model with `medium` effort.
+`/models` lists every `provider/model` fetched from the providers' models endpoints. The cached list shows up instantly and is refreshed in the background on every `/models`. `/efforts` switches between `low`, `medium` and `high`. The choice is stored in the current session only. On start Tuse uses the model of the last session in the current directory, then the last session anywhere, then the first cached model with `medium` effort.
+
+## Database
+
+Sessions and the models cache live in `~/.tuse/main.db` (SQLite). Use `tuse --db path/to/file.db` to pick another file.
 
 ## Ввод в TUI
 

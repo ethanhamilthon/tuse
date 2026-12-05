@@ -5,7 +5,6 @@ load_project = true # include ./AGENTS.md into the system prompt
 base = "http://127.0.0.1:8317/"
 key = "123456" # or $ENV
 proto = "messages" # "responses", "chat" (OpenAI chat completions) or "messages" (Anthropic)
-models = ["claude-opus-5-5"]
 
 [systems.main]
 text = '''

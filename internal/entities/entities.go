@@ -60,11 +60,10 @@ const (
 )
 
 type Provider struct {
-	Name   string
-	Base   string
-	Key    string
-	Proto  Proto
-	Models []string
+	Name  string
+	Base  string
+	Key   string
+	Proto Proto
 }
 
 type ApiRequestParams struct {

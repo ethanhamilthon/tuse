@@ -42,6 +42,8 @@ type app struct {
 	agent       *agent.Agent
 	params      entities.ApiRequestParams
 	providers   []entities.Provider
+	models      map[string][]string
+	picker      string
 	system      string
 	code        entities.CodeParams
 	cancel      context.CancelFunc
@@ -66,13 +68,17 @@ type app struct {
 	scroll, total, rows    int
 }
 
-func Run(cfg entities.Config) error {
+func Run(cfg entities.Config, db string) error {
 	ui := cfg.UI
-	store, err := openSessions()
+	store, err := openSessions(db)
 	if err != nil {
 		return err
 	}
 	defer store.db.Close()
+	models, err := store.models()
+	if err != nil {
+		return err
+	}
 	s, err := tcell.NewScreen()
 	if err != nil {
 		return err
@@ -92,7 +98,7 @@ func Run(cfg entities.Config) error {
 	s.EnablePaste()
 	ctx, cancel := context.WithCancel(context.Background())
 	a := &app{
-		providers: cfg.Providers, system: cfg.System, code: cfg.Code, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
+		providers: cfg.Providers, models: models, system: cfg.System, code: cfg.Code, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
 		redraw: make(chan struct{}, 1), s: s, ctx: ctx, cwd: cwd(),
 		accent: tcell.StyleDefault.Foreground(color.GetColor(ui.Accent)),
 	}
@@ -156,6 +162,8 @@ func (a *app) interrupt(data any) {
 		a.mu.Unlock()
 	case block:
 		a.add(d)
+	case fetchedModels:
+		a.modelsFetched(d)
 	case agent.Task:
 		a.taskDone(d)
 	case turnBoundary:

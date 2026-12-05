@@ -40,7 +40,7 @@ func (a *app) pickSession() {
 	} else if len(choices) == 0 {
 		a.add(block{kind: "status", text: "No saved session for this directory."})
 	}
-	a.choices, a.selected = choices, 0
+	a.choices, a.selected, a.picker = choices, 0, "sessions"
 }
 
 func (a *app) sessionKey(key tcell.Key) bool {
@@ -56,7 +56,7 @@ func (a *app) sessionKey(key tcell.Key) bool {
 		if key == tcell.KeyEnter {
 			a.choices[a.selected].pick()
 		}
-		a.choices, a.selected = nil, 0
+		a.choices, a.selected, a.picker = nil, 0, ""
 	}
 	return true
 }

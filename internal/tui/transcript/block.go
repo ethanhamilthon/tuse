@@ -31,6 +31,8 @@ const (
 )
 
 type options struct {
+	models    map[string]entities.ModelInfo
+	model     string
 	theme     term.Theme
 	expanded  bool
 	diffLines int
@@ -66,7 +68,7 @@ func (b *textBlock) render(width int, o options) []term.Line {
 		if b.stats == nil {
 			return rows
 		}
-		fields := append([]string{fmt.Sprintf("%d sec", b.stats.Secs)}, widget.UsageFields(b.stats.Usage)...)
+		fields := append([]string{fmt.Sprintf("%d sec", b.stats.Secs)}, widget.UsageFields(b.stats.Usage, o.models, o.model)...)
 		return append([]term.Line{header(agentLabel, t.Accent, strings.Join(fields, " "), t.Dim)}, rows...)
 	case kindThinking:
 		end := b.end

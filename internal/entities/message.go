@@ -1,6 +1,9 @@
 package entities
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"maps"
+)
 
 type Role string
 
@@ -53,14 +56,23 @@ func (a Attachment) DataURL() string { return "data:" + a.Mime + ";base64," + a.
 
 type Usage struct {
 	In, Out, Cached int64
-	Spent           float64 `json:",omitempty"`
-	Priced          bool    `json:",omitempty"`
-	CacheUnknown    bool    `json:",omitempty"`
+	ByModel         map[string]Usage `json:",omitempty"`
+	CacheUnknown    bool             `json:",omitempty"`
 }
 
-func (u *Usage) Add(v Usage) {
-	u.Spent += v.Spent
-	u.Priced = u.Priced || v.Priced
+func (u *Usage) Add(model string, v Usage) {
+	byModel := maps.Clone(u.ByModel)
+	if byModel == nil {
+		byModel = make(map[string]Usage)
+	}
+	counts := byModel[model]
+	counts.add(v)
+	byModel[model] = counts
+	u.ByModel = byModel
+	u.add(v)
+}
+
+func (u *Usage) add(v Usage) {
 	u.In += v.In
 	u.Out += v.Out
 	u.Cached += v.Cached

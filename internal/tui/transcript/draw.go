@@ -7,7 +7,7 @@ import (
 )
 
 func (t *Transcript) lines(width int, theme term.Theme) []term.Line {
-	o := options{theme: theme, expanded: t.Expanded, diffLines: t.DiffLines, now: time.Now()}
+	o := options{models: t.models, model: t.model, theme: theme, expanded: t.Expanded, diffLines: t.DiffLines, now: time.Now()}
 	var out []term.Line
 	var previousCall, previousThinking bool
 	for _, b := range t.blocks {

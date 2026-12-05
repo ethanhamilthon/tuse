@@ -89,6 +89,7 @@ func (a *Agent) Open(s entities.Session, reason entities.HookReason) {
 	a.cancelTitle()
 	s.History = s.History.Repair()
 	s.Effort = s.Effort.OrDefault()
+	s.AttributeUsage()
 	a.session = s
 	a.resetNotice = len(s.History) > 0
 	a.mu.Unlock()

@@ -75,9 +75,9 @@ type ModelInfo struct {
 	ContextSize int64    `toml:"context_size"`
 }
 
-func (m ModelInfo) Price(u *Usage) {
+func (m ModelInfo) price(u Usage) (float64, bool) {
 	if m.In == nil && m.Out == nil && m.CacheRead == nil {
-		return
+		return 0, false
 	}
 	cached := m.CacheRead
 	if cached == nil {
@@ -89,6 +89,19 @@ func (m ModelInfo) Price(u *Usage) {
 		}
 		return float64(n) * *rate / 1e6
 	}
-	u.Priced = true
-	u.Spent = cost(u.In-u.Cached, m.In) + cost(u.Cached, cached) + cost(u.Out, m.Out)
+	return cost(u.In-u.Cached, m.In) + cost(u.Cached, cached) + cost(u.Out, m.Out), true
+}
+
+func (u Usage) Price(models map[string]ModelInfo, fallback string) (float64, bool) {
+	if len(u.ByModel) == 0 {
+		return models[fallback].price(u)
+	}
+	var total float64
+	var priced bool
+	for model, counts := range u.ByModel {
+		cost, ok := models[model].price(counts)
+		total += cost
+		priced = priced || ok
+	}
+	return total, priced
 }

@@ -30,3 +30,17 @@ func (s Session) IDString() string {
 func (s Session) Fresh() Session {
 	return Session{Cwd: s.Cwd, Model: s.Model, Effort: s.Effort}
 }
+
+func (s *Session) AttributeUsage() {
+	attribute := func(u *Usage) {
+		if u.ByModel == nil && u.Context() > 0 {
+			u.ByModel = map[string]Usage{s.Model.Name: *u}
+		}
+	}
+	attribute(&s.Usage)
+	for _, msg := range s.History {
+		if msg.Stats != nil {
+			attribute(&msg.Stats.Usage)
+		}
+	}
+}

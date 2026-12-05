@@ -102,6 +102,7 @@ func Run(d Deps) error {
 
 func (a *App) open(s entities.Session, reason entities.HookReason) {
 	a.Agent.Open(s, reason)
+	a.transcript.Prices(a.Agent.Config().Models, s.Model.Name)
 	a.transcript.Replay(a.Agent.Session().History)
 	a.images, a.questions, a.recall = map[string]entities.Attachment{}, nil, 0
 }

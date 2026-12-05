@@ -23,6 +23,8 @@ type cached struct {
 }
 
 type Transcript struct {
+	models    map[string]entities.ModelInfo
+	model     string
 	blocks    []block
 	tools     map[string]*toolBlock
 	cache     map[block]cached
@@ -200,3 +202,8 @@ func (t *Transcript) closeThinking(at time.Time) {
 }
 
 func (t *Transcript) touch(b block) { delete(t.cache, b) }
+
+func (t *Transcript) Prices(models map[string]entities.ModelInfo, model string) {
+	t.models, t.model = models, model
+	clear(t.cache)
+}

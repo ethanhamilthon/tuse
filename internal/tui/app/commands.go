@@ -177,6 +177,7 @@ func (a *App) reload(string) error {
 		return err
 	}
 	a.theme = term.NewTheme(cfg.UI.Accent)
+	a.transcript.Prices(cfg.Models, a.Agent.Brief().Model.Name)
 	a.transcript.DiffLines = cfg.UI.DiffLines
 	a.transcript.Info(reloadedText)
 	return nil

@@ -87,14 +87,14 @@ func (a *App) tasks() int {
 
 func (a *App) status(width int) string {
 	s := a.Agent.Brief()
-	info := a.Agent.Config().Models[s.Model.Name]
+	models := a.Agent.Config().Models
+	info := models[s.Model.Name]
 	model := cmp.Or(info.Display, s.Model.String())
 	if model == "" {
 		model = noModel
 	}
 	right := model + modelSep + string(s.Effort)
-	s.Usage.Priced = s.Usage.Priced || info.In != nil || info.Out != nil || info.CacheRead != nil
-	fields := append([]string{sectionGap + widget.ContextField(s.Context, info.ContextSize)}, widget.UsageFields(s.Usage)...)
+	fields := append([]string{sectionGap + widget.ContextField(s.Context, info.ContextSize)}, widget.UsageFields(s.Usage, models, s.Model.Name)...)
 	for i, f := range fields {
 		if i > 0 {
 			f = fieldGap + f

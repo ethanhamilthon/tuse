@@ -28,14 +28,14 @@ func Tokens(n int64) string {
 	return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(n)/float64(scale)), ".0") + suffix
 }
 
-func UsageFields(u entities.Usage) []string {
+func UsageFields(u entities.Usage, models map[string]entities.ModelInfo, model string) []string {
 	hit := unknownHit
 	if !u.CacheUnknown && u.In > 0 {
 		hit = fmt.Sprintf("h%.0f%%", 100*float64(u.Cached)/float64(u.In))
 	}
 	fields := []string{inMark + Tokens(u.In), outMark + Tokens(u.Out), hit}
-	if u.Priced {
-		fields = append(fields, fmt.Sprintf("spent $%.4f", u.Spent))
+	if spent, ok := u.Price(models, model); ok {
+		fields = append(fields, fmt.Sprintf("$%.2f", spent))
 	}
 	return fields
 }

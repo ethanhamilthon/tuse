@@ -76,9 +76,8 @@ func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 			return err
 		}
 		msg, usage, err := a.turn(ctx, client, req)
-		a.Config().Models[req.Model].Price(&usage)
-		total.Add(usage)
-		a.record(msg, usage, err)
+		total.Add(req.Model, usage)
+		a.record(msg, req.Model, usage, err)
 		if err != nil {
 			return err
 		}
@@ -133,10 +132,10 @@ func (a *Agent) turn(ctx context.Context, client Client, req entities.Request) (
 	return msg, usage, nil
 }
 
-func (a *Agent) record(msg entities.Message, usage entities.Usage, err error) {
+func (a *Agent) record(msg entities.Message, model string, usage entities.Usage, err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.session.Usage.Add(usage)
+	a.session.Usage.Add(model, usage)
 	if usage.Context() > 0 {
 		a.session.Context = usage.Context()
 	}

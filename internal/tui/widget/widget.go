@@ -3,8 +3,18 @@ package widget
 import "tusev3/internal/tui/term"
 
 type Widget interface {
-	Height(width int) int
 	Draw(c term.Canvas, r term.Rect, t term.Theme)
+}
+
+type Placed struct {
+	Widget Widget
+	Rect   term.Rect
+}
+
+func DrawAll(c term.Canvas, t term.Theme, placed ...Placed) {
+	for _, p := range placed {
+		p.Widget.Draw(c, p.Rect, t)
+	}
 }
 
 type Item struct {

@@ -13,19 +13,28 @@ import (
 
 func (a *Agent) Send(m entities.Message) {
 	m.Role = entities.RoleUser
-	a.sink(entities.UserSent{Message: m})
+	a.mu.Lock()
+	msgs := []entities.Message{m}
+	if a.resetNotice {
+		msgs = append([]entities.Message{entities.NoticeMessage(entities.VMResetText)}, msgs...)
+		a.resetNotice = false
+	}
+	a.mu.Unlock()
+	for _, msg := range msgs {
+		a.sink(entities.UserSent{Message: msg})
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.running {
-		a.queue = append(a.queue, m)
+		a.queue = append(a.queue, msgs...)
 		return
 	}
 	ctx, cancel := context.WithCancelCause(context.Background())
 	a.running, a.cancel = true, cancel
-	go a.run(ctx, m)
+	go a.run(ctx, msgs)
 }
 
-func (a *Agent) run(ctx context.Context, first entities.Message) {
+func (a *Agent) run(ctx context.Context, first []entities.Message) {
 	err := a.loop(ctx, first)
 	if errors.Is(context.Cause(ctx), entities.ErrStopped) {
 		err = entities.ErrStopped
@@ -39,10 +48,10 @@ func (a *Agent) run(ctx context.Context, first entities.Message) {
 	a.sink(entities.RunFinished{Err: err})
 }
 
-func (a *Agent) loop(ctx context.Context, first entities.Message) error {
+func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 	start := time.Now()
 	var total entities.Usage
-	a.append(first)
+	a.append(first...)
 	for {
 		req, client, err := a.request()
 		if err != nil {
@@ -115,12 +124,6 @@ func (a *Agent) record(msg entities.Message, usage entities.Usage, err error) {
 
 func (a *Agent) append(msgs ...entities.Message) {
 	a.mu.Lock()
-	if a.resetNotice {
-		notice := entities.NoticeMessage(entities.VMResetText)
-		a.session.History = append(a.session.History, notice)
-		a.resetNotice = false
-		go a.sink(entities.UserSent{Message: notice})
-	}
 	a.session.History = append(a.session.History, msgs...)
 	a.save()
 	a.mu.Unlock()

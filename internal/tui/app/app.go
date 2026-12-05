@@ -163,7 +163,9 @@ func (a *App) apply(ev entities.Event) {
 		a.questions = nil
 		a.refresh()
 	case entities.Renamed:
-		a.transcript.Info(renamedText + a.Agent.Session().Title())
+		if !e.Automatic {
+			a.transcript.Info(renamedText + a.Agent.Session().Title())
+		}
 	}
 	a.transcript.Apply(ev)
 	if busy := a.Agent.Busy(); busy != a.busy {

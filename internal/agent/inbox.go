@@ -25,6 +25,9 @@ func (a *Agent) inbox() []entities.Message {
 	name, texts, err := a.saver.Inbox(a.session.ID)
 	old := a.session.Title()
 	if err == nil {
+		if name != old {
+			a.cancelTitle()
+		}
 		a.session.Name = name
 	}
 	a.mu.Unlock()

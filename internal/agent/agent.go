@@ -44,6 +44,7 @@ type Agent struct {
 	session     entities.Session
 	queue       []entities.Message
 	cancel      context.CancelCauseFunc
+	titleCancel context.CancelFunc
 	idle        *sync.Cond
 	running     bool
 	resetNotice bool
@@ -85,6 +86,7 @@ func (a *Agent) Config() entities.Config {
 
 func (a *Agent) Open(s entities.Session, reason entities.HookReason) {
 	a.mu.Lock()
+	a.cancelTitle()
 	s.History = s.History.Repair()
 	s.Effort = s.Effort.OrDefault()
 	a.session = s
@@ -97,6 +99,9 @@ func (a *Agent) Open(s entities.Session, reason entities.HookReason) {
 func (a *Agent) Close(reason entities.HookReason) {
 	a.Stop()
 	a.Wait()
+	a.mu.Lock()
+	a.cancelTitle()
+	a.mu.Unlock()
 	a.sink(entities.SessionEnded{Reason: reason})
 }
 
@@ -126,15 +131,16 @@ func (a *Agent) SetModel(model entities.ModelRef, effort entities.Effort) {
 }
 
 func (a *Agent) Rename(name string) {
-	a.rename(name, false)
+	a.rename(name, nil)
 }
 
-func (a *Agent) rename(name string, onlyUnnamed bool) {
+func (a *Agent) rename(name string, titleCtx context.Context) {
 	a.mu.Lock()
-	if onlyUnnamed && a.session.Name != "" {
+	if titleCtx != nil && titleCtx.Err() != nil {
 		a.mu.Unlock()
 		return
 	}
+	a.cancelTitle()
 	old := a.session.Title()
 	if a.session.ID != 0 {
 		if err := a.saver.Rename(a.session.ID, name); err != nil {
@@ -145,7 +151,7 @@ func (a *Agent) rename(name string, onlyUnnamed bool) {
 	}
 	a.session.Name = name
 	a.mu.Unlock()
-	a.sink(entities.Renamed{Old: old})
+	a.sink(entities.Renamed{Old: old, Automatic: titleCtx != nil})
 }
 
 func (a *Agent) Reload(cfg entities.Config) error {

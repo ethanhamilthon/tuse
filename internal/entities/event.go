@@ -45,8 +45,11 @@ type (
 	Notified       struct{ Text string }
 	SessionStarted struct{ Reason HookReason }
 	SessionEnded   struct{ Reason HookReason }
-	Renamed        struct{ Old string }
-	ModelChanged   struct{}
+	Renamed        struct {
+		Old       string
+		Automatic bool
+	}
+	ModelChanged struct{}
 )
 
 func (TextDelta) event()      {}

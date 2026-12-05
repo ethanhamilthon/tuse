@@ -123,3 +123,11 @@ func removeFile(path string) error {
 	}
 	return os.Remove(path)
 }
+
+func ReadImage(path string) (string, error) {
+	_, url, err := readFile(path)
+	if err == nil && url == "" {
+		err = errors.New("not an image")
+	}
+	return url, err
+}

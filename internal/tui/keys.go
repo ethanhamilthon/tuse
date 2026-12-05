@@ -15,16 +15,20 @@ func (a *app) key(ev *tcell.EventKey) bool {
 	if a.sessionKey(ev.Key()) {
 		return false
 	}
-	if a.pending != "" && ev.Key() != tcell.KeyEsc && ev.Key() != tcell.KeyPgUp && ev.Key() != tcell.KeyPgDn {
+	if a.pending.Text != "" && ev.Key() != tcell.KeyEsc && ev.Key() != tcell.KeyPgUp && ev.Key() != tcell.KeyPgDn {
 		return false
 	}
 	items := a.commands()
 	if a.selected >= len(items) {
 		a.selected = 0
 	}
+	if isPaste(ev) {
+		a.pasteImage()
+		return false
+	}
 	switch ev.Key() {
 	case tcell.KeyEsc:
-		if start := a.hashStart(); start >= 0 && len(items) > 0 {
+		if start := a.markStart(); start >= 0 && len(items) > 0 {
 			a.erase(start)
 			a.selected = 0
 			break
@@ -59,6 +63,12 @@ func (a *app) key(ev *tcell.EventKey) bool {
 		}
 		w, _ := a.s.Size()
 		a.vertical(w-4, delta)
+	case tcell.KeyTab:
+		if start := a.markStart(); start >= 0 && len(items) > 0 {
+			a.erase(start)
+			a.insert(items[a.selected])
+			a.selected = 0
+		}
 	case tcell.KeyCtrlJ:
 		a.insert("\n")
 		a.selected = 0
@@ -91,7 +101,9 @@ func (a *app) paste(ev *tcell.EventKey) {
 }
 
 func (a *app) pasted() {
-	if len(a.choices) == 0 && a.pending == "" {
+	if a.clip.Len() == 0 {
+		a.pasteImage()
+	} else if len(a.choices) == 0 && a.pending.Text == "" {
 		a.insert(a.clip.String())
 		a.selected = 0
 	}
@@ -99,7 +111,7 @@ func (a *app) pasted() {
 }
 
 func (a *app) command(item string) bool {
-	if strings.HasPrefix(item, "#") {
+	if strings.HasPrefix(item, "#") || strings.HasPrefix(item, "@") {
 		a.complete(item)
 		a.selected = 0
 		return false

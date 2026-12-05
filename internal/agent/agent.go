@@ -45,9 +45,10 @@ func (a *Agent) Configure(params entities.ApiRequestParams) {
 
 // Run handles one user prompt until the model stops calling tools.
 // It returns the tokens spent across all requests of the prompt.
-func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) (total entities.Usage, err error) {
+func (a *Agent) Run(ctx context.Context, prompt entities.Message, steering func() entities.Message) (total entities.Usage, err error) {
 	start := time.Now()
-	a.history = append(a.history, entities.Message{Role: entities.RoleUser, Text: prompt})
+	prompt.Role = entities.RoleUser
+	a.history = append(a.history, prompt)
 	a.out.Checkpoint(a.history)
 	for {
 		called, u, err := api.Turn(ctx, &a.history, a.params, a.out, func(c entities.ToolCall, received int, final bool) {
@@ -65,8 +66,9 @@ func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) 
 			a.runCalls(ctx, a.history[len(a.history)-1].Calls)
 			a.out.Checkpoint(a.history)
 		}
-		if next := steering(); next != "" {
-			a.history = append(a.history, entities.Message{Role: entities.RoleUser, Text: next})
+		if next := steering(); next.Text != "" {
+			next.Role = entities.RoleUser
+			a.history = append(a.history, next)
 			a.out.Checkpoint(a.history)
 		} else if !called {
 			a.history[len(a.history)-1].Turn = &entities.Turn{Secs: int(time.Since(start).Seconds()), Usage: total}

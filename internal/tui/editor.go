@@ -11,6 +11,7 @@ type editor struct {
 	tokens []inputRow
 	input  []rune
 	pos    int
+	images map[string]string
 }
 
 func (e *editor) insert(s string) {

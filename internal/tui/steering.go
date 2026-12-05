@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 	"time"
+
+	"tusev3/internal/entities"
 )
 
 type done struct {
@@ -11,27 +13,27 @@ type done struct {
 	stopped bool
 }
 
-type turnBoundary chan string
+type turnBoundary chan entities.Message
 
-func (a *app) steering() string {
+func (a *app) steering() entities.Message {
 	reply := make(turnBoundary, 1)
 	a.post(reply)
 	select {
 	case prompt := <-reply:
 		return prompt
 	case <-a.ctx.Done():
-		return ""
+		return entities.Message{}
 	}
 }
 
-func (a *app) takePending() string {
+func (a *app) takePending() entities.Message {
 	prompt := a.pending
-	if prompt != "" {
-		a.pending = ""
+	if prompt.Text != "" {
+		a.pending = entities.Message{}
 		if len(a.input) > 0 {
 			a.accept(strings.TrimSpace(string(a.input)))
 		} else {
-			a.accept(prompt)
+			a.accept(prompt.Text)
 		}
 	}
 	return prompt
@@ -43,7 +45,7 @@ func (a *app) accept(prompt string) {
 	a.add(block{kind: "user", text: prompt})
 }
 
-func (a *app) run(prompt string) {
+func (a *app) run(prompt entities.Message) {
 	a.busy = true
 	a.start = time.Now()
 	ctx, cancel := context.WithCancel(a.ctx)
@@ -63,13 +65,15 @@ func (a *app) stop() {
 	}
 }
 
-func (a *app) nextPrompt() string {
+func (a *app) nextPrompt() entities.Message {
 	parts := a.tasks
 	a.tasks = nil
-	if prompt := a.takePending(); prompt != "" {
-		parts = append(parts, prompt)
+	prompt := a.takePending()
+	if prompt.Text != "" {
+		parts = append(parts, prompt.Text)
 	}
-	return strings.Join(parts, "\n\n")
+	prompt.Text = strings.Join(parts, "\n\n")
+	return prompt
 }
 
 func (a *app) markAnswer() {

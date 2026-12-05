@@ -55,7 +55,7 @@ type app struct {
 	busy, pasting, resized bool
 	completes              map[string]entities.Complete
 	names                  []string
-	pending                string
+	pending                entities.Message
 	clip                   strings.Builder
 	start, drawn           time.Time
 	contextTokens          int64
@@ -161,15 +161,15 @@ func (a *app) interrupt(data any) {
 		a.cancel()
 		a.save()
 		if d.stopped {
-			a.pending, a.tasks = "", nil
+			a.pending, a.tasks = entities.Message{}, nil
 			a.add(block{kind: "status", text: "Stopped."})
 		} else if d.err != nil {
-			a.pending = ""
+			a.pending = entities.Message{}
 			a.add(block{kind: "error", text: "error: " + d.err.Error()})
 		} else {
 			a.markAnswer()
 		}
-		if prompt := a.nextPrompt(); prompt != "" {
+		if prompt := a.nextPrompt(); prompt.Text != "" {
 			a.run(prompt)
 		}
 	}

@@ -10,7 +10,10 @@ import (
 )
 
 func (a *app) commands() []string {
-	if start := a.hashStart(); start >= 0 {
+	if start := a.markStart(); start >= 0 && a.input[start] == '@' {
+		return fileItems(string(a.input[start+1 : a.pos]))
+	}
+	if start := a.markStart(); start >= 0 {
 		var items []string
 		for _, name := range slices.Sorted(maps.Keys(a.completes)) {
 			if strings.HasPrefix(name, string(a.input[start+1:a.pos])) {

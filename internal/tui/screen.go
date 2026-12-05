@@ -95,12 +95,12 @@ func (a *app) draw() {
 		d := time.Since(a.start)
 		frame := spinner[int(d/frameTime)%len(spinner)]
 		left, style = fmt.Sprintf("%s %ds", frame, int(d.Seconds())), a.accent
-		if a.pending != "" {
+		if a.pending.Text != "" {
 			left = frame + " steering..."
 		}
 	}
 	leftWidth := min(10, displaywidth.String(left))
-	if a.pending != "" {
+	if a.pending.Text != "" {
 		leftWidth = displaywidth.String(left)
 	}
 	right := a.footer(w - 1 - leftWidth)

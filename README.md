@@ -40,6 +40,12 @@ load_project = false
 
 `Enter` отправляет сообщение, `Shift+Enter` вставляет перенос строки. Если терминал не отличает `Shift+Enter` от `Enter`, используй `Ctrl+J`. Стрелки перемещают курсор внутри сообщения, в том числе между строками.
 
+## Files and images
+
+Type `@` to pick a file or directory: `Tab` completes the path, `Enter` inserts it as a token. Relative, `~/` and absolute paths work, `.gitignore` is not applied. The file is sent as `<file path="/abs/path">content</file>`, a directory as its listing.
+
+`Ctrl+V` (also on non-Latin layouts) pastes an image from the clipboard as an `Image 01` token and attaches it to the request. An empty bracketed paste does the same. Uses `osascript` on macOS and `wl-paste` or `xclip` on Linux.
+
 ## Sessions
 
 After each successful prompt, Tuse saves the conversation (including tool results) locally in `~/.tuse/sessions/history.db`. Use `/resume` to list sessions for the current working directory, most recently updated first. Use ↑/↓ to select a session, Enter to continue it, or Esc to cancel. `/new` starts a fresh conversation without overwriting the previous one.

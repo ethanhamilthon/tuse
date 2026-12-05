@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"tusev3/internal/agent"
+	"tusev3/internal/entities"
 )
 
 const taskRows = 5
@@ -20,7 +21,7 @@ func (a *app) taskDone(t agent.Task) {
 	if a.busy {
 		a.tasks = append(a.tasks, msg)
 	} else {
-		a.run(msg)
+		a.run(entities.Message{Text: msg})
 	}
 }
 

@@ -46,7 +46,7 @@ func toolLines(b block, width, diffMax int) []line {
 		if b.output >= 0 {
 			return nil
 		}
-		return []line{{label: "[" + b.name + "]", labelStyle: toolStyle(b.name), text: " running", style: dim}}
+		return []line{{label: "[" + b.name + "]", labelStyle: toolStyle(b.name), text: " writing...", style: dim}}
 	}
 	var out []line
 	shown, hidden := 0, 0

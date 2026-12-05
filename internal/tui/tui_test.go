@@ -91,7 +91,7 @@ func TestToolBlocks(t *testing.T) {
 	for _, l := range cache.render(blocks, 40, dim) {
 		text = append(text, l.label+l.text)
 	}
-	if got := strings.Join(text, "\n"); got != "hi\n\n[read] a.md 1-3\n[edits] a.md +2/-1\n1 - Hello\n1 + Hey\n... 1 more lines\n[code] running\n\nok" {
+	if got := strings.Join(text, "\n"); got != "hi\n\n[read] a.md 1-3\n[edits] a.md +2/-1\n1 - Hello\n1 + Hey\n... 1 more lines\n[code] writing...\n\nok" {
 		t.Fatal(got)
 	}
 }

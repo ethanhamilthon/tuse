@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"tusev3/internal/fileinput"
 )
 
 const (
@@ -51,7 +53,7 @@ func (a *App) pasteImage() {
 	if clipboard(imageCommands[runtime.GOOS], "", clipEnv+"="+f.Name()) != nil {
 		return
 	}
-	img, err := a.ReadImage(f.Name())
+	img, err := fileinput.ReadImage(f.Name())
 	if err != nil {
 		return
 	}

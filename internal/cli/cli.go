@@ -103,7 +103,7 @@ func Run(args []string) error {
 		return headless(a, out, session, reason, o)
 	}
 	vm.Attach(a, a.Task)
-	return app.Run(app.Deps{Agent: a, Store: db, Output: func(s entities.Sink) { out.out = s }, ConfigPath: cfgPath, ReadImage: js.ReadImage, Tasks: vm.Tasks, Session: session, Reason: reason})
+	return app.Run(app.Deps{Agent: a, Store: db, Output: func(s entities.Sink) { out.out = s }, ConfigPath: cfgPath, Tasks: vm.Tasks, Session: session, Reason: reason})
 }
 
 func initial(db *store.Store, cfg entities.Config, cwd string, resume bool) (entities.Session, entities.HookReason, error) {

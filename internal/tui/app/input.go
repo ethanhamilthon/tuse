@@ -10,6 +10,7 @@ import (
 
 	"tusev3/internal/config"
 	"tusev3/internal/entities"
+	"tusev3/internal/fileinput"
 )
 
 const (
@@ -74,31 +75,34 @@ func (a *App) expand(text string) (entities.Message, error) {
 			images = append(images, img)
 			continue
 		}
-		c, err := a.context(t.Label)
+		c, img, err := a.context(t.Label)
 		if err != nil {
 			return entities.Message{}, err
+		}
+		if img != nil {
+			images = append(images, *img)
 		}
 		contexts = append(contexts, c)
 	}
 	return entities.PromptMessage(text, contexts, images), nil
 }
 
-func (a *App) context(token string) (entities.Context, error) {
+func (a *App) context(token string) (entities.Context, *entities.Attachment, error) {
 	if p, ok := strings.CutPrefix(token, entities.FileMark); ok {
 		path, err := filepath.Abs(home(p))
 		if err != nil {
-			return entities.Context{}, err
+			return entities.Context{}, nil, err
 		}
-		text, err := readContext(path)
-		return entities.Context{Tag: entities.FileTag, Path: path, Text: text}, err
+		text, img, err := readContext(path)
+		return entities.Context{Tag: entities.FileTag, Path: path, Text: text}, img, err
 	}
 	name := strings.TrimPrefix(token, entities.SnippetTag)
 	snippet, ok := a.Agent.Config().Completes[name]
 	if !ok {
-		return entities.Context{}, fmt.Errorf(unknownToken, name)
+		return entities.Context{}, nil, fmt.Errorf(unknownToken, name)
 	}
 	text, err := config.Read(snippet)
-	return entities.Context{Tag: name, Path: snippet.File, Text: text}, err
+	return entities.Context{Tag: name, Path: snippet.File, Text: text}, nil, err
 }
 
 func home(p string) string {
@@ -109,11 +113,14 @@ func home(p string) string {
 	return p
 }
 
-func readContext(path string) (string, error) {
+func readContext(path string) (string, *entities.Attachment, error) {
 	entries, err := os.ReadDir(path)
 	if err != nil {
-		data, err := os.ReadFile(path)
-		return string(data), err
+		text, img, err := fileinput.Read(path)
+		if errors.Is(err, fileinput.ErrBinary) {
+			return "", nil, nil
+		}
+		return text, img, err
 	}
 	var names []string
 	for _, e := range entries {
@@ -123,7 +130,7 @@ func readContext(path string) (string, error) {
 		}
 		names = append(names, name)
 	}
-	return strings.Join(names, "\n"), nil
+	return strings.Join(names, "\n"), nil, nil
 }
 
 func (a *App) recallPrompt(delta int) {

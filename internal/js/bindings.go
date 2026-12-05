@@ -12,6 +12,7 @@ import (
 	"github.com/dop251/goja"
 
 	"tusev3/internal/entities"
+	"tusev3/internal/fileinput"
 	"tusev3/internal/shell"
 )
 
@@ -96,7 +97,7 @@ func (c *call) op(kind entities.OpKind, target, detail string, diff []entities.D
 
 func (c *call) read() any {
 	return func(path string) (string, error) {
-		text, image, err := readFile(path)
+		text, image, err := fileinput.Read(path)
 		detail := fmt.Sprintf("1-%d", len(entities.Lines(text)))
 		if image != nil {
 			c.attachments = append(c.attachments, *image)

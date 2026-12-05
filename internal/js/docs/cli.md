@@ -32,7 +32,7 @@ Model and effort are stored per session. On start Tuse uses the model of the las
 - `Enter` sends, `Shift+Enter` or `Ctrl+J` inserts a newline, arrows move the cursor, `PgUp`/`PgDn` and the mouse wheel scroll.
 - `↑`/`↓` on an empty input cycle through the prompts of the session.
 - Messages typed while the agent runs are sent to it at the next turn boundary.
-- `@` suggests files and directories: `Tab` completes, `Enter` inserts. Relative, `~/` and absolute paths work, .gitignore is not applied. Files are sent as `<file path="/abs/path">content</file>`, directories as a listing.
+- `@` suggests files and directories: `Tab` completes, `Enter` inserts. Relative, `~/` and absolute paths work, .gitignore is not applied. Supported images are attached; other binary files are referenced by absolute path without their contents. Text files are sent as `<file path="/abs/path">content</file>`, directories as a listing.
 - `#NAME` inserts the `[completes.NAME]` snippet.
 - `Ctrl+V` pastes a clipboard image as an `Image 01` token (osascript on macOS, wl-paste or xclip on Linux).
 - `Ctrl+O` expands or collapses reasoning, diffs and task output.

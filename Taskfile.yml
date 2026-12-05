@@ -7,6 +7,55 @@ tasks:
       - mkdir -p ~/.local/bin
       - go build -o ~/.local/bin/tuse .
 
+  build:
+    desc: Build all packages
+    cmds:
+      - go build ./...
+
+  fmt:
+    desc: Format all Go files
+    cmds:
+      - gofmt -w .
+
+  fmt:check:
+    desc: Fail if any Go file is not formatted
+    silent: true
+    cmds:
+      - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: Run staticcheck and report dead code
+    cmds:
+      - go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - go run golang.org/x/tools/cmd/deadcode@latest -test .
+
+  test:
+    desc: Run tests with the race detector
+    cmds:
+      - go test -race ./...
+
+  size:
+    desc: Fail if any Go file is over 300 lines
+    silent: true
+    cmds:
+      - |
+        find . -name '*.go' -not -path './.git/*' | xargs wc -l | awk '$2 != "total" && $1 > 300 { print; bad = 1 } END { exit bad }'
+
+  check:
+    desc: Run all checks
+    cmds:
+      - task: fmt:check
+      - task: vet
+      - task: lint
+      - task: size
+      - task: build
+      - task: test
+
   loc:
     desc: Count Go code lines per package, without blank lines, comments and tests
     silent: true

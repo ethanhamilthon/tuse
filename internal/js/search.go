@@ -43,18 +43,18 @@ func listFiles(ctx context.Context, root string) ([]string, error) {
 }
 
 func grepFiles(ctx context.Context, pattern, root string) ([]string, error) {
-	re, err := regexp.Compile(pattern)
-	if err != nil {
-		return nil, err
+	match := func(line string) bool { return strings.Contains(line, pattern) }
+	if re, err := regexp.Compile(pattern); err == nil {
+		match = re.MatchString
 	}
 	matches := []string{}
-	err = walkFiles(ctx, root, func(path string) error {
+	err := walkFiles(ctx, root, func(path string) error {
 		b, err := os.ReadFile(path)
 		if err != nil || bytes.IndexByte(b, 0) >= 0 {
 			return nil
 		}
 		for i, line := range strings.Split(strings.TrimSuffix(string(b), "\n"), "\n") {
-			if re.MatchString(line) {
+			if match(line) {
 				matches = append(matches, fmt.Sprintf("%s:%d: %s", path, i+1, line))
 			}
 		}

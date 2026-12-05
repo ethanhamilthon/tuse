@@ -6,7 +6,7 @@ Top-level functions, all blocking; failures throw an Error you can catch:
 - append(path, content): append to an existing file
 - remove(path): delete a file or symlink, never a directory
 - list(dir?) -> string[]: files under dir (default "."), skipping hidden directories
-- grep(pattern, dir?) -> string[]: "path:line: text" matches of a Go regexp
+- grep(pattern, dir?) -> string[]: "path:line: text" matches of a Go regexp; invalid regexps are searched as literal text
 - sh(command, {cwd?, spawn?}?) -> {exit, out, err, ms}: run bash in cwd (default "."); never throws, check exit
   with spawn: true returns immediately; the result arrives later as a user message starting with "[task]"
 - ask(question, options?, allowOwn?) -> string: ask the user and wait for the answer; options are choices, allowOwn lets the user type their own answer (always allowed without options); the timeout is paused while waiting; throws in headless mode

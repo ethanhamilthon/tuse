@@ -144,6 +144,9 @@ func (c *call) remove() any {
 
 func (c *call) list() any {
 	return func(dir string) ([]string, error) {
+		if dir == "" {
+			dir = "."
+		}
 		files, err := listFiles(c.ctx, dir)
 		c.op(entities.OpList, dir, "", nil, err)
 		return files, err

@@ -21,6 +21,7 @@ const (
 
 var (
 	inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*" + `|\[([^\]]+)\]\(([^()\s]+)\)`)
+	webURL       = regexp.MustCompile("(?i)\\bhttps?://[^\\s<>`\x22]+")
 	listMarks    = []string{"- ", "* ", "+ "}
 )
 
@@ -100,7 +101,7 @@ func (m markdown) inline(raw string, style tcell.Style) []term.Span {
 	var runs []term.Span
 	pos := 0
 	for _, match := range inlineMarkup.FindAllStringSubmatchIndex(raw, -1) {
-		runs = append(runs, term.Span{Text: raw[pos:match[0]], Style: style})
+		runs = appendWebLinks(runs, raw[pos:match[0]], style)
 		for i := 2; i < len(match); i += 2 {
 			if match[i] < 0 {
 				continue
@@ -119,12 +120,43 @@ func (m markdown) inline(raw string, style tcell.Style) []term.Span {
 					s = s.Underline(true).Url(target)
 				}
 			}
-			runs = append(runs, term.Span{Text: raw[match[i]:match[i+1]], Style: s})
+			text := raw[match[i]:match[i+1]]
+			if i == 4 || i == 6 {
+				runs = appendWebLinks(runs, text, s)
+			} else {
+				runs = append(runs, term.Span{Text: text, Style: s})
+			}
 			break
 		}
 		pos = match[1]
 	}
-	return append(runs, term.Span{Text: raw[pos:], Style: style})
+	return appendWebLinks(runs, raw[pos:], style)
+}
+
+func appendWebLinks(runs []term.Span, text string, style tcell.Style) []term.Span {
+	pos := 0
+	for _, bounds := range webURL.FindAllStringIndex(text, -1) {
+		start := bounds[0]
+		label := strings.TrimRight(text[start:bounds[1]], ".,;:!?}'»”")
+		for _, pair := range [][2]string{{"(", ")"}, {"[", "]"}} {
+			if strings.HasSuffix(label, pair[1]) && strings.Count(label, pair[1]) > strings.Count(label, pair[0]) {
+				label = strings.TrimSuffix(label, pair[1])
+			}
+		}
+		target, err := url.Parse(label)
+		if err != nil || target.Hostname() == "" {
+			continue
+		}
+		if start > pos {
+			runs = append(runs, term.Span{Text: text[pos:start], Style: style})
+		}
+		runs = append(runs, term.Span{Text: label, Style: style.Underline(true).Url(target.String())})
+		pos = start + len(label)
+	}
+	if pos < len(text) {
+		runs = append(runs, term.Span{Text: text[pos:], Style: style})
+	}
+	return runs
 }
 
 func linkTarget(target string) string {

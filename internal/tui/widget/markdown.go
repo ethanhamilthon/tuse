@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -18,7 +20,7 @@ const (
 )
 
 var (
-	inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*")
+	inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*" + `|\[([^\]]+)\]\(([^()\s]+)\)`)
 	listMarks    = []string{"- ", "* ", "+ "}
 )
 
@@ -111,6 +113,11 @@ func (m markdown) inline(raw string, style tcell.Style) []term.Span {
 				s = s.Bold(true)
 			case 6:
 				s = s.Italic(true)
+			case 8:
+				target := linkTarget(raw[match[10]:match[11]])
+				if target != "" {
+					s = s.Underline(true).Url(target)
+				}
 			}
 			runs = append(runs, term.Span{Text: raw[match[i]:match[i+1]], Style: s})
 			break
@@ -118,4 +125,28 @@ func (m markdown) inline(raw string, style tcell.Style) []term.Span {
 		pos = match[1]
 	}
 	return append(runs, term.Span{Text: raw[pos:], Style: style})
+}
+
+func linkTarget(target string) string {
+	u, err := url.Parse(target)
+	if err != nil {
+		return ""
+	}
+	switch u.Scheme {
+	case "http", "https", "file", "mailto":
+		return u.String()
+	case "":
+		if u.Host != "" || u.Path == "" {
+			return ""
+		}
+		path, err := filepath.Abs(u.Path)
+		if err != nil {
+			return ""
+		}
+		u.Scheme = "file"
+		u.Path = filepath.ToSlash(path)
+		return u.String()
+	default:
+		return ""
+	}
 }

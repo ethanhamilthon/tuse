@@ -1,32 +1,15 @@
 package main
 
 import (
-	"flag"
-	"log"
+	"fmt"
 	"os"
-	"path/filepath"
 
-	"tusev3/internal/config"
-	"tusev3/internal/tui"
+	"tusev3/internal/cli"
 )
 
 func main() {
-	path := flag.String("config", "", "path to the config file (default ./tuse.toml, then ~/.config/tuse.toml)")
-	db := flag.String("db", defaultDB(), "path to the sqlite database")
-	flag.Parse()
-	cfg, err := config.Load(config.Find(*path))
-	if err != nil {
-		log.Fatal(err)
+	if err := cli.Run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
-	if err := tui.Run(cfg, *db); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func defaultDB() string {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "main.db"
-	}
-	return filepath.Join(home, ".tuse", "main.db")
 }

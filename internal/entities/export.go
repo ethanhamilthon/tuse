@@ -17,8 +17,10 @@ func (s Session) Markdown(system string, tools []ToolSpec) string {
 	var e exporter
 	e.section("# ", s.Title(), "")
 	fmt.Fprintf(&e, "Model: %s · effort: %s\n\n", s.Model, s.Effort)
-	e.section("## ", "System prompt", "")
-	e.block("", system)
+	if system != "" {
+		e.section("## ", "System prompt", "")
+		e.block("", system)
+	}
 	e.section("## ", "Tools", "")
 	for _, t := range tools {
 		e.section("### ", t.Name, t.Description)
@@ -34,7 +36,7 @@ func (s Session) Markdown(system string, tools []ToolSpec) string {
 func (e *exporter) message(m Message) {
 	switch m.Role {
 	case RoleUser:
-		e.section("## ", "User", m.Text)
+		e.section("## ", userTitle(m), m.Text)
 		e.images(m.Attachments)
 	case RoleAssistant:
 		if m.Thinking != nil && m.Thinking.Text != "" {
@@ -82,4 +84,16 @@ func (e *exporter) images(a []Attachment) {
 	for range a {
 		fmt.Fprintf(e, "%s\n\n", exportImage)
 	}
+}
+
+func userTitle(m Message) string {
+	switch {
+	case m.Task != nil:
+		return "Task"
+	case m.Notice:
+		return "Notice"
+	case m.Text == "":
+		return "Attachments"
+	}
+	return "User"
 }

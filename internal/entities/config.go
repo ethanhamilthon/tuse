@@ -21,6 +21,7 @@ type UIParams struct {
 }
 
 type Config struct {
+	Env       map[string]string
 	System    string
 	Providers []Provider
 	Completes map[string]Snippet

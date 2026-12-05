@@ -4,6 +4,16 @@ Tuse reads `./tuse.toml`, falling back to `~/.config/tuse.toml`; `tuse --config 
 
 Entries in `[systems.NAME]`, `[completes.NAME]` and `[hooks.NAME]` accept a `mode` array. Use `["tui"]`, `["headless"]` or `["tui", "headless"]`. If omitted, hooks run only in the TUI; systems and completes are loaded in both modes.
 
+## [env]
+Set variables for config values and hook commands:
+
+```toml
+[env]
+VAR_NAME = "value"
+```
+
+Any string value that is exactly `$NAME` reads that variable. Names use ASCII letters, digits and underscores and cannot start with a digit. Config variables take precedence over inherited ones; a missing variable yields an empty string. Entries can reference each other; `NAME = "$NAME"` imports the inherited value. Longer strings stay literal to the config loader (bash still expands variables in hook commands). Hook event variables take precedence over `[env]`.
+
 ## [settings]
 - `load_project` (bool, default true): append `./AGENTS.md` from the working directory to the system prompt.
 

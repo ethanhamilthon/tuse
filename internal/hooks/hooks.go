@@ -37,7 +37,11 @@ func (r *Runner) Handle(ev entities.Event) {
 			continue
 		}
 		env.HookName = h.Name
-		vars := env.Environ()
+		var vars []string
+		for name, value := range cfg.Env {
+			vars = append(vars, name+"="+value)
+		}
+		vars = append(vars, env.Environ()...)
 		r.wg.Go(func() { r.run(h, vars, cfg.Code) })
 	}
 }

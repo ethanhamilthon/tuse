@@ -17,6 +17,7 @@ import (
 )
 
 type file struct {
+	Env      environment
 	Settings struct {
 		LoadProject *bool `toml:"load_project"`
 	}
@@ -79,8 +80,15 @@ func Load(path, mode string) (entities.Config, error) {
 	if err != nil {
 		return entities.Config{}, err
 	}
+	if err := f.Env.resolve(); err != nil {
+		return entities.Config{}, err
+	}
+	f.UI.Accent = f.Env.expand(f.UI.Accent)
 	for table, snippets := range map[string]map[string]entities.Snippet{"systems": f.Systems, "completes": f.Completes} {
 		for name, s := range snippets {
+			s.Text, s.File = f.Env.expand(s.Text), f.Env.expand(s.File)
+			f.Env.expandModes(s.Mode)
+			snippets[name] = s
 			ok, err := enabled(s.Mode, mode, true)
 			if err != nil {
 				return entities.Config{}, fmt.Errorf("%s.%s: %w", table, name, err)
@@ -107,6 +115,7 @@ func Load(path, mode string) (entities.Config, error) {
 		return entities.Config{}, err
 	}
 	return entities.Config{
+		Env:       f.Env,
 		System:    system,
 		Providers: providers,
 		Completes: f.Completes,
@@ -130,11 +139,11 @@ func (f *file) providers(meta toml.MetaData) ([]entities.Provider, error) {
 	var out []entities.Provider
 	for _, name := range ordered(meta, "providers") {
 		p := f.Providers[name]
-		proto := entities.Proto(p.Proto)
+		proto := entities.Proto(f.Env.expand(p.Proto))
 		if !slices.Contains(entities.Protos, proto) {
 			return nil, fmt.Errorf("provider %q: unknown proto %q", name, p.Proto)
 		}
-		out = append(out, entities.Provider{Name: name, Base: p.Base, Key: expandEnv(p.Key), Proto: proto})
+		out = append(out, entities.Provider{Name: name, Base: f.Env.expand(p.Base), Key: f.Env.expand(p.Key), Proto: proto})
 	}
 	if len(out) == 0 {
 		return nil, errors.New("no providers configured")
@@ -146,6 +155,7 @@ func (f *file) hooks(meta toml.MetaData, mode string) ([]entities.Hook, error) {
 	var out []entities.Hook
 	for _, name := range ordered(meta, "hooks") {
 		h := f.Hooks[name]
+		f.Env.expandModes(h.Mode)
 		ok, err := enabled(h.Mode, mode, mode == TUI)
 		if err != nil {
 			return nil, fmt.Errorf("hook %q: %w", name, err)
@@ -153,11 +163,11 @@ func (f *file) hooks(meta toml.MetaData, mode string) ([]entities.Hook, error) {
 		if !ok {
 			continue
 		}
-		on := entities.HookEvent(h.On)
+		on := entities.HookEvent(f.Env.expand(h.On))
 		if !slices.Contains(entities.HookEvents, on) {
 			return nil, fmt.Errorf("hook %q: unknown event %q", name, h.On)
 		}
-		out = append(out, entities.Hook{Name: name, On: on, Run: h.Run})
+		out = append(out, entities.Hook{Name: name, On: on, Run: f.Env.expand(h.Run)})
 	}
 	return out, nil
 }
@@ -194,11 +204,4 @@ func Read(c entities.Snippet) (string, error) {
 	}
 	b, err := os.ReadFile(c.File)
 	return strings.TrimSpace(string(b)), err
-}
-
-func expandEnv(s string) string {
-	if name, ok := strings.CutPrefix(s, envPrefix); ok {
-		return os.Getenv(name)
-	}
-	return s
 }

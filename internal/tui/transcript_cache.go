@@ -7,7 +7,10 @@ import (
 	"github.com/gdamore/tcell/v3/color"
 )
 
-var thinkingStyle = tcell.StyleDefault.Foreground(color.GetColor("#3c3c3c"))
+var (
+	thinkingStyle = tcell.StyleDefault.Foreground(color.GetColor("#3c3c3c"))
+	agentText     = tcell.StyleDefault.Foreground(color.GetColor("#A0A0A0"))
+)
 
 type cachedBlock struct {
 	block block
@@ -69,13 +72,13 @@ func (c *transcriptCache) render(blocks []block, width int, accent tcell.Style) 
 
 func (c *transcriptCache) lines(entry *cachedBlock) []line {
 	b := entry.block
-	m := md{max(1, c.width), tcell.StyleDefault, c.accent, dim}
+	m := md{max(1, c.width), agentText, tcell.StyleDefault, c.accent, dim}
 	switch b.kind {
 	case "agent":
 	case "tool":
 		return toolLines(b, c.width, c.diff)
 	case "thinking":
-		m = md{max(1, c.width), thinkingStyle, thinkingStyle.Italic(true), thinkingStyle}
+		m = md{max(1, c.width), thinkingStyle, thinkingStyle, thinkingStyle.Italic(true), thinkingStyle}
 	default:
 		return blockLines(b, c.width, c.accent)
 	}

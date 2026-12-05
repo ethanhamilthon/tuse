@@ -19,14 +19,14 @@ type mdState struct {
 }
 
 type md struct {
-	width             int
-	base, code, quote tcell.Style
+	width                     int
+	base, strong, code, quote tcell.Style
 }
 
 var inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*")
 
 func markdown(text string, width int, base, code, quote tcell.Style) []line {
-	rows, _ := md{max(1, width), base, code, quote}.render(text, mdState{})
+	rows, _ := md{max(1, width), base, base, code, quote}.render(text, mdState{})
 	return rows
 }
 
@@ -108,7 +108,7 @@ func (m md) styled(raw string) []span {
 	switch {
 	case hashes >= 1 && hashes <= 6 && strings.HasPrefix(raw[hashes:], " "):
 		raw = strings.TrimSpace(raw[hashes:])
-		style = style.Bold(true)
+		style = m.strong.Bold(true)
 	case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ "):
 		raw = raw[:len(raw)-len(trimmed)] + "• " + trimmed[2:]
 	case strings.HasPrefix(raw, "> "):
@@ -132,7 +132,7 @@ func (m md) inline(raw string, style tcell.Style) []span {
 			case 2:
 				s = m.code
 			case 4:
-				s = s.Bold(true)
+				s = m.strong.Bold(true)
 			case 6:
 				s = s.Italic(true)
 			}

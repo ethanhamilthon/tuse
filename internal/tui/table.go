@@ -56,7 +56,7 @@ func (m md) table(src []string) []line {
 		}
 		style := m.base
 		if r == 0 {
-			style = style.Bold(true)
+			style = m.strong.Bold(true)
 		}
 		out = append(out, wrapRuns([]span{{strings.Join(parts, " │ "), style}}, m.width)...)
 		if r == 0 {

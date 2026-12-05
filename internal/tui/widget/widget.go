@@ -1,0 +1,21 @@
+package widget
+
+import "tusev3/internal/tui/term"
+
+type Widget interface {
+	Height(width int) int
+	Draw(c term.Canvas, r term.Rect, t term.Theme)
+}
+
+type Item struct {
+	Label   string
+	Hint    string
+	Payload string
+}
+
+func (i Item) Value() string {
+	if i.Payload != "" {
+		return i.Payload
+	}
+	return i.Label
+}

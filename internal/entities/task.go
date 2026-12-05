@@ -21,5 +21,3 @@ func (t Task) Text() string {
 	r := t.Result
 	return fmt.Sprintf("%s %s\n$ %s\nexit %d in %dms\n%s%s", TaskPrefix, t.Cwd, t.Command, r.Exit, r.Ms, r.Out, r.Err)
 }
-
-func (t Task) Output() string { return t.Result.Out + t.Result.Err }

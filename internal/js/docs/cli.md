@@ -35,7 +35,7 @@ Model and effort are stored per session. On start Tuse uses the model of the las
 - `@` suggests files and directories: `Tab` completes, `Enter` inserts. Relative, `~/` and absolute paths work, .gitignore is not applied. Supported images are attached; other binary files are referenced by absolute path without their contents. Text files are sent as `<file path="/abs/path">content</file>`, directories as a listing.
 - `#NAME` inserts the `[completes.NAME]` snippet.
 - `Ctrl+V` pastes a clipboard image as an `Image 01` token (osascript on macOS, wl-paste or xclip on Linux).
-- `Ctrl+O` expands or collapses reasoning, diffs and task output.
+- `Ctrl+O` expands or collapses reasoning and diffs.
 - When the agent asks a question, its options are suggested; type your own answer if it allows one.
 
 ## Transcript

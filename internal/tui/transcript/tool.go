@@ -2,7 +2,6 @@ package transcript
 
 import (
 	"fmt"
-	"strings"
 
 	"tusev3/internal/entities"
 	"tusev3/internal/tui/term"
@@ -20,7 +19,6 @@ const (
 	writingText = "writing..."
 	runningText = "running..."
 	moreLines   = "... %d more lines"
-	taskRows    = 5
 	askLabel    = "[ask]"
 	optionMark  = "  • "
 )
@@ -91,12 +89,7 @@ func (b *taskBlock) render(width int, o options) []term.Line {
 	t := o.theme
 	label := "[" + string(entities.OpTask) + "]"
 	summary := fmt.Sprintf("%s · exit %d · %s", b.task.Cwd, b.task.Result.Exit, entities.OneLine(b.task.Command))
-	out := []term.Line{header(label, t.Op(string(entities.OpTask)), term.OneRow(summary, width-len(label)-1), t.Args)}
-	rows := trimBlank(term.WrapText(strings.Trim(b.task.Output(), "\n"), width, t.Dim))
-	if !o.expanded {
-		rows = rows[max(0, len(rows)-taskRows):]
-	}
-	return append(out, rows...)
+	return []term.Line{header(label, t.Op(string(entities.OpTask)), term.OneRow(summary, width-len(label)-1), t.Args)}
 }
 
 type questionBlock struct{ question entities.Question }

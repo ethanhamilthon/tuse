@@ -79,6 +79,7 @@ func (a *app) resume(id int64) {
 		a.add(block{kind: "error", text: "Resume failed: " + err.Error()})
 		return
 	}
+	a.hook("end", "resume")
 	s.id = id
 	a.agent.Restore(state.History)
 	if state.Model != "" {
@@ -114,6 +115,7 @@ func (a *app) resume(id int64) {
 		}
 	}
 	a.add(block{kind: "status", text: "Session resumed."})
+	a.hook("start", "resume")
 }
 
 func (a *app) save() { a.Checkpoint(a.agent.History()) }

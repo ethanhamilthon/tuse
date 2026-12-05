@@ -66,7 +66,7 @@ func bindOps(vm *goja.Runtime, ctx context.Context, cfg entities.CodeParams, bg 
 		} else {
 			op.report("bash", oneLine(command), nil)
 		}
-		return sh(ctx, command, cwd)
+		return Sh(ctx, command, cwd)
 	})
 }
 

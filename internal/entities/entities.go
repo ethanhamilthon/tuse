@@ -88,6 +88,11 @@ type Config struct {
 	Providers []Provider
 	UI        UIParams
 	Code      CodeParams
+	Hooks     []Hook
+}
+
+type Hook struct {
+	Name, On, Run string
 }
 
 type UIParams struct {

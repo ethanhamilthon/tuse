@@ -117,6 +117,7 @@ func (a *app) command(item string) bool {
 		return false
 	}
 	if item == "quit" {
+		a.hook("end", "quit")
 		return true
 	}
 	a.editor = editor{}
@@ -139,9 +140,11 @@ func (a *app) command(item string) bool {
 		a.pickEffort()
 		return false
 	}
+	a.hook("end", "new")
 	a.store.id = 0
 	a.newAgent()
 	a.out, a.toolRows, a.session = nil, nil, entities.Usage{}
 	a.contextTokens, a.scroll, a.total = 0, 0, 0
+	a.hook("start", "new")
 	return false
 }

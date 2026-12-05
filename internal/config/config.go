@@ -3,6 +3,7 @@ package config
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"os"
@@ -35,6 +36,10 @@ type file struct {
 	Code struct {
 		MaxOutput int `toml:"max_output"`
 		Timeout   int
+	}
+	Hooks map[string]struct {
+		On  string
+		Run string
 	}
 }
 
@@ -70,11 +75,16 @@ func Load(path string) (entities.Config, error) {
 	if len(providers) == 0 {
 		return entities.Config{}, errors.New("no providers configured")
 	}
+	hooks, err := f.hooks(meta)
+	if err != nil {
+		return entities.Config{}, err
+	}
 	return entities.Config{
 		System:    system,
 		Providers: providers,
 		UI:        entities.UIParams{Accent: f.UI.Accent, DiffLines: cmp.Or(f.UI.DiffLines, 8), Completes: f.Completes},
 		Code:      entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)},
+		Hooks:     hooks,
 	}, nil
 }
 
@@ -93,6 +103,21 @@ func (f *file) providers(meta toml.MetaData) []entities.Provider {
 		})
 	}
 	return out
+}
+
+func (f *file) hooks(meta toml.MetaData) ([]entities.Hook, error) {
+	var out []entities.Hook
+	for _, key := range meta.Keys() {
+		if len(key) != 2 || key[0] != "hooks" {
+			continue
+		}
+		h := f.Hooks[key[1]]
+		if !slices.Contains([]string{"start", "end", "agent", "user"}, h.On) {
+			return nil, fmt.Errorf("hook %q: unknown event %q", key[1], h.On)
+		}
+		out = append(out, entities.Hook{Name: key[1], On: h.On, Run: h.Run})
+	}
+	return out, nil
 }
 
 func (f *file) system(dir string) (string, error) {

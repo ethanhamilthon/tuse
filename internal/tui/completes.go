@@ -167,6 +167,7 @@ func (a *app) submit() {
 		a.add(block{kind: "error", text: err.Error()})
 		return
 	}
+	a.hook("user", "", "TUSE_USER_MESSAGE="+expanded.Text)
 	if a.busy {
 		a.pending = expanded
 		return

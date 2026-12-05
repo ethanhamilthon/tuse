@@ -45,6 +45,7 @@ type app struct {
 	models      map[string][]string
 	picker      string
 	system      string
+	hooks       []entities.Hook
 	code        entities.CodeParams
 	cancel      context.CancelFunc
 	tasks       []string
@@ -99,7 +100,7 @@ func Run(cfg entities.Config, db string) error {
 	s.EnablePaste()
 	ctx, cancel := context.WithCancel(context.Background())
 	a := &app{
-		providers: cfg.Providers, models: models, system: cfg.System, code: cfg.Code, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
+		providers: cfg.Providers, models: models, system: cfg.System, code: cfg.Code, hooks: cfg.Hooks, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
 		redraw: make(chan struct{}, 1), s: s, ctx: ctx, cwd: cwd(),
 		accent: tcell.StyleDefault.Foreground(color.GetColor(ui.Accent)),
 	}
@@ -108,6 +109,7 @@ func Run(cfg entities.Config, db string) error {
 	defer cancel()
 	a.useParams(store.lastParams())
 	a.newAgent()
+	a.hook("start", "run")
 	for {
 		a.draw()
 		if a.handle(a.nextEvent()) || a.drain() {
@@ -181,6 +183,7 @@ func (a *app) interrupt(data any) {
 			a.add(block{kind: "error", text: "error: " + d.err.Error()})
 		} else {
 			a.markAnswer()
+			a.hook("agent", "", "TUSE_AGENT_MESSAGE="+lastAnswer(a.agent.History()))
 		}
 		if prompt := a.nextPrompt(); prompt.Text != "" {
 			a.run(prompt)

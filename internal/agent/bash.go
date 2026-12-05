@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -30,10 +31,13 @@ type Background struct {
 
 const spawned = "[bash command spawned as a background task]"
 
-func sh(ctx context.Context, command, cwd string) ShResult {
+func Sh(ctx context.Context, command, cwd string, env ...string) ShResult {
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "bash", "-c", command)
 	cmd.Dir = cwd
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
@@ -56,7 +60,7 @@ func spawn(bg Background, command, cwd string, limit int) {
 	if err != nil {
 		dir = cwd
 	}
-	r := sh(bg.Ctx, command, cwd)
+	r := Sh(bg.Ctx, command, cwd)
 	r.Out, r.Err = truncate(r.Out, limit), truncate(r.Err, limit)
 	bg.Done(Task{Cwd: dir, Command: command, Result: r})
 }

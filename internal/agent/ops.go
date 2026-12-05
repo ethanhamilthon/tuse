@@ -35,8 +35,9 @@ func bindOps(vm *goja.Runtime, ctx context.Context, cfg entities.CodeParams, bg 
 		return err
 	})
 	vm.Set("append", func(path, content string) error {
+		old, _ := os.ReadFile(path)
 		err := appendFile(path, content)
-		op.report("append", fmt.Sprintf("%s +%d", path, len(lines(content))), err)
+		op.report("append", path+diffText(diffLines(1, string(old), string(old)+content)), err)
 		return err
 	})
 	vm.Set("remove", func(path string) error {

@@ -16,14 +16,15 @@ var (
 )
 
 var toolColors = map[string]string{
-	"read":  "#7FA7C9",
-	"list":  "#8FB5A3",
-	"grep":  "#C9B37E",
-	"bash":  "#C99A7E",
-	"spawn": "#B89A8C",
-	"task":  "#B89A8C",
-	"write": "#86BDB8",
-	"edits": "#86BDB8",
+	"read":   "#7FA7C9",
+	"list":   "#8FB5A3",
+	"grep":   "#C9B37E",
+	"bash":   "#C99A7E",
+	"spawn":  "#B89A8C",
+	"task":   "#B89A8C",
+	"write":  "#86BDB8",
+	"edits":  "#86BDB8",
+	"append": "#86BDB8",
 }
 
 func toolStyle(name string) tcell.Style {

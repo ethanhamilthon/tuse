@@ -9,7 +9,7 @@ import (
 func (t *Transcript) lines(width int, theme term.Theme) []term.Line {
 	o := options{theme: theme, expanded: t.Expanded, diffLines: t.DiffLines, now: time.Now()}
 	var out []term.Line
-	previousCall := false
+	var previousCall, previousThinking bool
 	for _, b := range t.blocks {
 		rows := t.render(b, width, o)
 		if len(rows) == 0 {
@@ -20,11 +20,14 @@ func (t *Transcript) lines(width int, theme term.Theme) []term.Line {
 		case *toolBlock, *taskBlock:
 			call = true
 		}
-		if len(out) > 0 && !(previousCall && call) {
+		text, ok := b.(*textBlock)
+		thinking := ok && text.kind == kindThinking
+		joined := call && (previousCall || previousThinking) || thinking && previousCall
+		if len(out) > 0 && !joined {
 			out = append(out, term.Line{})
 		}
 		out = append(out, rows...)
-		previousCall = call
+		previousCall, previousThinking = call, thinking
 	}
 	return out
 }

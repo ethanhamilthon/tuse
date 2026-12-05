@@ -54,12 +54,20 @@ func (s *Screen) Size() Rect {
 }
 
 func (s *Screen) LinkAt(x, y int) string {
-	for _, r := range s.links {
-		if r.y == y && x >= r.x && x < r.end {
-			return r.target
-		}
+	if r := s.linkRunAt(x, y); r != nil {
+		return r.target
 	}
 	return ""
+}
+
+func (s *Screen) linkRunAt(x, y int) *linkRun {
+	for i := range s.links {
+		r := &s.links[i]
+		if r.y == y && x >= r.x && x < r.end {
+			return r
+		}
+	}
+	return nil
 }
 
 func (s *Screen) Point(x, y int) { s.mouseX, s.mouseY = x, y }
@@ -68,9 +76,10 @@ func (s *Screen) Frame(accent tcell.Style, draw func(Canvas)) {
 	s.s.Clear()
 	s.links = s.links[:0]
 	draw(Canvas{s.s, &s.links})
-	if target := s.LinkAt(s.mouseX, s.mouseY); target != "" {
+	if hovered := s.linkRunAt(s.mouseX, s.mouseY); hovered != nil {
+		id, _ := hovered.style.GetUrl()
 		for _, r := range s.links {
-			if r.target == target {
+			if runID, _ := r.style.GetUrl(); runID == id {
 				s.s.PutStrStyled(r.x, r.y, r.text, r.style.Foreground(accent.GetForeground()))
 			}
 		}

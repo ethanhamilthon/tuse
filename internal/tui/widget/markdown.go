@@ -4,7 +4,9 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/gdamore/tcell/v3"
 
@@ -20,6 +22,7 @@ const (
 )
 
 var (
+	nextLinkID   atomic.Uint64
 	inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*" + `|\[([^\]]+)\]\(([^()\s]+)\)`)
 	webURL       = regexp.MustCompile("(?i)\\bhttps?://[^\\s<>`\x22]+")
 	listMarks    = []string{"- ", "* ", "+ "}
@@ -117,7 +120,7 @@ func (m markdown) inline(raw string, style tcell.Style) []term.Span {
 			case 8:
 				target := linkTarget(raw[match[10]:match[11]])
 				if target != "" {
-					s = s.Underline(true).Url(target)
+					s = linkStyle(s, target)
 				}
 			}
 			text := raw[match[i]:match[i+1]]
@@ -150,13 +153,17 @@ func appendWebLinks(runs []term.Span, text string, style tcell.Style) []term.Spa
 		if start > pos {
 			runs = append(runs, term.Span{Text: text[pos:start], Style: style})
 		}
-		runs = append(runs, term.Span{Text: label, Style: style.Underline(true).Url(target.String())})
+		runs = append(runs, term.Span{Text: label, Style: linkStyle(style, target.String())})
 		pos = start + len(label)
 	}
 	if pos < len(text) {
 		runs = append(runs, term.Span{Text: text[pos:], Style: style})
 	}
 	return runs
+}
+
+func linkStyle(style tcell.Style, target string) tcell.Style {
+	return style.Underline(true).Url(target).UrlId(strconv.FormatUint(nextLinkID.Add(1), 10))
 }
 
 func linkTarget(target string) string {

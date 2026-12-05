@@ -23,16 +23,14 @@ const (
 	taskRows    = 5
 	askLabel    = "[ask]"
 	optionMark  = "  • "
-	answerMark  = "  → "
-	waitingText = "  waiting for the answer..."
 )
 
 var stateText = map[toolState]string{toolWriting: writingText, toolRunning: runningText}
 
 type toolBlock struct {
-	name   string
-	state  toolState
-	ops    []entities.Op
+	name  string
+	state toolState
+	ops   []entities.Op
 }
 
 func (b *toolBlock) live() bool { return false }
@@ -95,23 +93,16 @@ func (b *taskBlock) render(width int, o options) []term.Line {
 	return append(out, rows...)
 }
 
-type questionBlock struct {
-	question entities.Question
-	answer   string
-	answered bool
-}
+type questionBlock struct{ question entities.Question }
 
 func (b *questionBlock) live() bool { return false }
 
 func (b *questionBlock) render(width int, o options) []term.Line {
 	t := o.theme
-	out := []term.Line{header(askLabel, t.Op(string(entities.OpAsk)), "", t.Base)}
+	out := []term.Line{term.Plain(askLabel, t.Op(string(entities.OpAsk)))}
 	out = append(out, term.WrapText(b.question.Text, width, t.Base)...)
 	for _, opt := range b.question.Options {
 		out = append(out, term.WrapText(optionMark+opt, width, t.Dim)...)
 	}
-	if !b.answered {
-		return append(out, term.Plain(waitingText, t.Dim))
-	}
-	return append(out, term.WrapText(answerMark+b.answer, width, t.Accent)...)
+	return out
 }

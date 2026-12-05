@@ -61,6 +61,14 @@ func (a *Agent) Session() entities.Session {
 	return s
 }
 
+func (a *Agent) Brief() entities.Session {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	s := a.session
+	s.History = nil
+	return s
+}
+
 func (a *Agent) Busy() bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

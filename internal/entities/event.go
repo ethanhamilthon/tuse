@@ -16,11 +16,11 @@ type Question struct {
 }
 
 type (
-	TextDelta      struct{ Text string }
-	ThinkingDelta  struct{ Text string }
-	ToolStarted    struct{ ID, Name string }
-	ToolRunning    struct{ Call ToolCall }
-	OpDone         struct {
+	TextDelta     struct{ Text string }
+	ThinkingDelta struct{ Text string }
+	ToolStarted   struct{ ID, Name string }
+	ToolRunning   struct{ Call ToolCall }
+	OpDone        struct {
 		CallID string
 		Op     Op
 	}

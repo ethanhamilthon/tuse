@@ -35,9 +35,9 @@ var opColors = map[string]string{
 var Spinner = []string{"·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"}
 
 type Theme struct {
-	Base, Accent, Dim, Border, Panel, User   tcell.Style
-	Code, Quote, Added, Removed, LineNum     tcell.Style
-	Args, Error, Strong                      tcell.Style
+	Base, Accent, Dim, Border, Panel, User tcell.Style
+	Code, Quote, Added, Removed, LineNum   tcell.Style
+	Args, Error, Strong                    tcell.Style
 }
 
 func fg(hex string) tcell.Style { return tcell.StyleDefault.Foreground(color.GetColor(hex)) }

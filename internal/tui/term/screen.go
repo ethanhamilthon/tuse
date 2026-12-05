@@ -44,6 +44,8 @@ func (s *Screen) Close() {
 
 func (s *Screen) Events() chan tcell.Event { return s.s.EventQ() }
 
+func (s *Screen) Sync() { s.s.Sync() }
+
 func (s *Screen) Size() Rect {
 	w, h := s.s.Size()
 	return Rect{0, 0, w, h}

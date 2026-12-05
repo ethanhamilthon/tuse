@@ -87,7 +87,9 @@ func (m Message) Prompt() string {
 	return m.Text
 }
 
-func (m Message) IsPrompt() bool { return m.Role == RoleUser && m.Task == nil && !m.Notice && m.Text != "" }
+func (m Message) IsPrompt() bool {
+	return m.Role == RoleUser && m.Task == nil && !m.Notice && m.Text != ""
+}
 
 func (c ToolCall) Arg(name string) string {
 	var args map[string]any

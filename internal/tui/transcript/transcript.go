@@ -51,11 +51,10 @@ func (t *Transcript) Scroll(pages int) { t.scroll += pages * max(1, t.page-1) }
 
 func (t *Transcript) ScrollLines(n int) { t.scroll += n }
 
-func (t *Transcript) Answer(answer string) {
-	for i := len(t.blocks) - 1; i >= 0; i-- {
-		if q, ok := t.blocks[i].(*questionBlock); ok && !q.answered {
-			q.answer, q.answered = answer, true
-			t.touch(q)
+func (t *Transcript) Answer() {
+	for i, b := range t.blocks {
+		if _, ok := b.(*questionBlock); ok {
+			t.blocks = append(t.blocks[:i], t.blocks[i+1:]...)
 			return
 		}
 	}

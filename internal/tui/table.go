@@ -35,37 +35,94 @@ func (m md) table(src []string) []line {
 	for _, raw := range src[2:] {
 		rows = append(rows, cells(raw))
 	}
+	runs := make([][][]span, len(rows))
 	var widths []int
-	for _, row := range rows {
-		for i, cell := range row {
-			if i == len(widths) {
-				widths = append(widths, 0)
-			}
-			widths[i] = max(widths[i], displaywidth.String(cell))
-		}
-	}
-	var out []line
 	for r, row := range rows {
-		parts := make([]string, len(widths))
-		for i, w := range widths {
-			cell := ""
-			if i < len(row) {
-				cell = row[i]
-			}
-			parts[i] = cell + strings.Repeat(" ", w-displaywidth.String(cell))
-		}
 		style := m.base
 		if r == 0 {
 			style = m.strong.Bold(true)
 		}
-		out = append(out, wrapRuns([]span{{strings.Join(parts, " │ "), style}}, m.width)...)
+		for i, cell := range row {
+			if i == len(widths) {
+				widths = append(widths, 0)
+			}
+			runs[r] = append(runs[r], m.inline(cell, style))
+			widths[i] = max(widths[i], spansWidth(runs[r][i]))
+		}
+	}
+	fit(widths, m.width-3*(len(widths)-1))
+	var out []line
+	for r := range rows {
+		out = append(out, m.tableRow(runs[r], widths)...)
 		if r == 0 {
 			rule := make([]string, len(widths))
 			for i, w := range widths {
 				rule[i] = strings.Repeat("─", w)
 			}
-			out = append(out, wrapRuns([]span{{strings.Join(rule, "─┼─"), m.quote}}, m.width)...)
+			out = append(out, line{text: strings.Join(rule, "─┼─"), style: m.quote})
 		}
 	}
 	return out
+}
+
+func (m md) tableRow(row [][]span, widths []int) []line {
+	wrapped := make([][]line, len(widths))
+	height := 1
+	for i, w := range widths {
+		if i < len(row) {
+			wrapped[i] = wrapRuns(row[i], w)
+		}
+		height = max(height, len(wrapped[i]))
+	}
+	out := make([]line, height)
+	for k := range out {
+		var spans []span
+		for i, w := range widths {
+			if i > 0 {
+				spans = append(spans, span{" │ ", m.quote})
+			}
+			var cell []span
+			if k < len(wrapped[i]) {
+				cell = lineSpans(wrapped[i][k])
+			}
+			spans = append(spans, cell...)
+			spans = append(spans, span{strings.Repeat(" ", max(0, w-spansWidth(cell))), m.base})
+		}
+		out[k].spans = spans
+	}
+	return out
+}
+
+func fit(widths []int, avail int) {
+	total := 0
+	for _, w := range widths {
+		total += w
+	}
+	for ; total > avail; total-- {
+		widest := 0
+		for i, w := range widths {
+			if w > widths[widest] {
+				widest = i
+			}
+		}
+		if widths[widest] <= 1 {
+			return
+		}
+		widths[widest]--
+	}
+}
+
+func lineSpans(l line) []span {
+	if l.spans != nil {
+		return l.spans
+	}
+	return []span{{l.text, l.style}}
+}
+
+func spansWidth(spans []span) int {
+	n := 0
+	for _, s := range spans {
+		n += displaywidth.String(s.text)
+	}
+	return n
 }

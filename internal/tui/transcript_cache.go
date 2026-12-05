@@ -61,7 +61,7 @@ func (c *transcriptCache) render(blocks []block, width int, accent tcell.Style) 
 			continue
 		}
 		kind := entry.block.kind
-		if prev != "" && (prev != "tool" || kind != "tool") {
+		if prev != "" && (prev == "user" || kind == "user") {
 			c.rows = append(c.rows, line{})
 		}
 		c.rows = append(c.rows, entry.rows...)
@@ -85,7 +85,7 @@ func (c *transcriptCache) lines(entry *cachedBlock) []line {
 	rows, st := m.render(strings.Trim(b.text, "\n"), entry.md)
 	entry.md = st
 	if b.kind == "thinking" {
-		return reasoningLines(b, rows, c.accent)
+		return reasoningLines(b, trimBlank(rows), c.accent)
 	}
 	if b.turn != nil {
 		return answerLines(*b.turn, rows, c.accent)

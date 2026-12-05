@@ -86,3 +86,18 @@ func answerLines(t entities.Turn, rows []line, accent tcell.Style) []line {
 	status := fmt.Sprintf(" %d sec ·", t.Secs) + strings.Join(usageFields(t.Usage), "")
 	return append([]line{{label: "[tuse]", labelStyle: accent, text: status, style: dim}}, rows...)
 }
+
+func trimBlank(rows []line) []line {
+	for len(rows) > 0 && blank(rows[len(rows)-1]) {
+		rows = rows[:len(rows)-1]
+	}
+	return rows
+}
+
+func blank(l line) bool {
+	text := l.label + l.text
+	for _, s := range l.spans {
+		text += s.text
+	}
+	return strings.TrimSpace(text) == ""
+}

@@ -41,6 +41,9 @@ func taskBlock(msg string) (block, bool) {
 func taskLines(b block, width int) []line {
 	out := []line{{label: "[task]", labelStyle: toolStyle("task"), text: " " + oneRow(b.name, width-7), style: args}}
 	rows := strings.Split(strings.Trim(strings.ReplaceAll(b.text, "\t", "    "), "\n"), "\n")
+	for len(rows) > 0 && strings.TrimSpace(rows[len(rows)-1]) == "" {
+		rows = rows[:len(rows)-1]
+	}
 	for _, row := range rows[max(0, len(rows)-taskRows):] {
 		if r := wrapRanges(row, width); len(r) > 0 {
 			row = row[:r[0].end]

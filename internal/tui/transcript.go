@@ -32,7 +32,7 @@ func blockLines(b block, width int, accent tcell.Style) []line {
 	var out []line
 	text := strings.Trim(strings.ReplaceAll(b.text, "\t", "    "), "\n")
 	if b.kind == "task" {
-		return taskLines(b, width, accent)
+		return taskLines(b, width)
 	}
 	if text == "" && b.kind != "tool" {
 		return nil

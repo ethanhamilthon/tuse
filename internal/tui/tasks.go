@@ -3,7 +3,6 @@ package tui
 import (
 	"strings"
 
-	"github.com/gdamore/tcell/v3"
 	"tusev3/internal/agent"
 )
 
@@ -38,8 +37,8 @@ func taskBlock(msg string) (block, bool) {
 	return b, true
 }
 
-func taskLines(b block, width int, accent tcell.Style) []line {
-	out := []line{{label: "[task]", labelStyle: accent, text: " " + b.name, style: dim}}
+func taskLines(b block, width int) []line {
+	out := []line{{label: "[task]", labelStyle: toolStyle("task"), text: " " + oneRow(b.name, width-7), style: args}}
 	rows := strings.Split(strings.Trim(strings.ReplaceAll(b.text, "\t", "    "), "\n"), "\n")
 	for _, row := range rows[max(0, len(rows)-taskRows):] {
 		if r := wrapRanges(row, width); len(r) > 0 {

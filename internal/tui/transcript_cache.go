@@ -73,7 +73,7 @@ func (c *transcriptCache) lines(entry *cachedBlock) []line {
 	switch b.kind {
 	case "agent":
 	case "tool":
-		return toolLines(b, c.width, c.diff, c.accent)
+		return toolLines(b, c.width, c.diff)
 	case "thinking":
 		m = md{max(1, c.width), thinkingStyle, thinkingStyle.Italic(true), thinkingStyle}
 	default:

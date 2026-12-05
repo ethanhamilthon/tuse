@@ -11,14 +11,42 @@ import (
 var (
 	removed = tcell.StyleDefault.Foreground(color.GetColor("#E06C75"))
 	added   = tcell.StyleDefault.Foreground(color.GetColor("#98C379"))
+	args    = tcell.StyleDefault.Foreground(color.GetColor("#6E6E6E"))
 )
 
-func toolLines(b block, width, diffMax int, accent tcell.Style) []line {
+var toolColors = map[string]string{
+	"read":  "#7FA7C9",
+	"list":  "#8FB5A3",
+	"grep":  "#C9B37E",
+	"bash":  "#C99A7E",
+	"spawn": "#B89A8C",
+	"task":  "#B89A8C",
+	"write": "#86BDB8",
+	"edits": "#86BDB8",
+}
+
+func toolStyle(name string) tcell.Style {
+	if c, ok := toolColors[strings.Trim(name, "[]")]; ok {
+		return tcell.StyleDefault.Foreground(color.GetColor(c))
+	}
+	return tcell.StyleDefault.Foreground(color.GetColor("#A0A0A0"))
+}
+
+func oneRow(text string, width int) string {
+	r := wrapRanges(text, max(2, width))
+	if len(r) < 2 {
+		return text
+	}
+	r = wrapRanges(text, max(1, width-1))
+	return strings.TrimRight(text[:r[0].end], " ") + "…"
+}
+
+func toolLines(b block, width, diffMax int) []line {
 	if b.text == "" {
 		if b.output >= 0 {
 			return nil
 		}
-		return []line{{label: "[" + b.name + "]", labelStyle: accent, text: " running", style: dim}}
+		return []line{{label: "[" + b.name + "]", labelStyle: toolStyle(b.name), text: " running", style: dim}}
 	}
 	var out []line
 	shown, hidden := 0, 0
@@ -31,13 +59,8 @@ func toolLines(b block, width, diffMax int, accent tcell.Style) []line {
 	for _, row := range strings.Split(strings.ReplaceAll(b.text, "\t", "    "), "\n") {
 		if label, rest, ok := strings.Cut(row, "] "); ok && strings.HasPrefix(row, "[") {
 			flush()
-			for k, r := range wrapRanges(rest, max(1, width-len(label)-2)) {
-				l := line{text: " " + rest[r.start:r.end]}
-				if k == 0 {
-					l.label, l.labelStyle = label+"]", accent
-				}
-				out = append(out, l)
-			}
+			text := oneRow(rest, width-len(label)-2)
+			out = append(out, line{label: label + "]", labelStyle: toolStyle(label), text: " " + text, style: args})
 			continue
 		}
 		if shown == diffMax {

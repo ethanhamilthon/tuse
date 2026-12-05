@@ -65,3 +65,30 @@ func ParseModelRef(s string) (ModelRef, bool) {
 	provider, name, ok := strings.Cut(strings.TrimSpace(s), modelSep)
 	return ModelRef{provider, name}, ok && provider != "" && name != ""
 }
+
+type ModelInfo struct {
+	ID          string
+	Display     string
+	In          *float64
+	Out         *float64
+	CacheRead   *float64 `toml:"cache_read"`
+	ContextSize int64    `toml:"context_size"`
+}
+
+func (m ModelInfo) Price(u *Usage) {
+	if m.In == nil && m.Out == nil && m.CacheRead == nil {
+		return
+	}
+	cached := m.CacheRead
+	if cached == nil {
+		cached = m.In
+	}
+	cost := func(n int64, rate *float64) float64 {
+		if rate == nil {
+			return 0
+		}
+		return float64(n) * *rate / 1e6
+	}
+	u.Priced = true
+	u.Spent = cost(u.In-u.Cached, m.In) + cost(u.Cached, cached) + cost(u.Out, m.Out)
+}

@@ -21,13 +21,15 @@ type UIParams struct {
 }
 
 type Config struct {
-	Env       map[string]string
-	System    string
-	Providers []Provider
-	Completes map[string]Snippet
-	Code      CodeParams
-	UI        UIParams
-	Hooks     []Hook
+	Env         map[string]string
+	System      string
+	Models      map[string]ModelInfo
+	ScopeModels []string
+	Providers   []Provider
+	Completes   map[string]Snippet
+	Code        CodeParams
+	UI          UIParams
+	Hooks       []Hook
 }
 
 func (c Config) Provider(name string) (Provider, bool) {

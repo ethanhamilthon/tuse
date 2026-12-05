@@ -56,6 +56,7 @@ type App struct {
 	screen      *term.Screen
 	theme       term.Theme
 	transcript  *transcript.Transcript
+	draft       *widget.Editor
 	editor      widget.Editor
 	suggest     widget.Suggest
 	dismissed   bool

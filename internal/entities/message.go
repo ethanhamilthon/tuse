@@ -53,10 +53,14 @@ func (a Attachment) DataURL() string { return "data:" + a.Mime + ";base64," + a.
 
 type Usage struct {
 	In, Out, Cached int64
-	CacheUnknown    bool `json:",omitempty"`
+	Spent           float64 `json:",omitempty"`
+	Priced          bool    `json:",omitempty"`
+	CacheUnknown    bool    `json:",omitempty"`
 }
 
 func (u *Usage) Add(v Usage) {
+	u.Spent += v.Spent
+	u.Priced = u.Priced || v.Priced
 	u.In += v.In
 	u.Out += v.Out
 	u.Cached += v.Cached

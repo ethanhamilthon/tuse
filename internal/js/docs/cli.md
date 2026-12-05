@@ -14,6 +14,8 @@
 
 ## Commands
 Every command takes its argument inline; suggestions appear as you type. `Tab` completes, `Enter` picks the highlighted suggestion or runs the command.
+A slash at the start of a word in a draft also suggests commands. Pick a command to run it without sending the surrounding draft; Esc cancels inline command arguments. Slashes within words stay literal.
+
 - `/models provider/model`: switch the model. The cached list shows instantly and refreshes in the background.
 - `/efforts low|medium|high`: switch the reasoning effort.
 - `/resume session name`: continue a session of the current directory, newest first.

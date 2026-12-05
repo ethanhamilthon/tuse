@@ -76,6 +76,7 @@ func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 			return err
 		}
 		msg, usage, err := a.turn(ctx, client, req)
+		a.Config().Models[req.Model].Price(&usage)
 		total.Add(usage)
 		a.record(msg, usage, err)
 		if err != nil {

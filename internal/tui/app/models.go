@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"tusev3/internal/entities"
@@ -17,13 +19,18 @@ const (
 func (a *App) modelItems() []widget.Item {
 	a.fetchModels()
 	current := a.Agent.Brief().Model
+	cfg := a.Agent.Config()
 	var items []widget.Item
-	for _, p := range a.Agent.Config().Providers {
+	for _, p := range cfg.Providers {
 		for _, name := range a.models[p.Name] {
+			if cfg.ScopeModels != nil && !slices.Contains(cfg.ScopeModels, name) {
+				continue
+			}
 			ref := entities.ModelRef{Provider: p.Name, Name: name}
 			item := widget.Item{Label: ref.String(), Current: ref == current}
+			item.Hint = cfg.Models[name].Display
 			if item.Current {
-				item.Hint = currentHint
+				item.Hint = strings.TrimSpace(item.Hint + " " + currentHint)
 			}
 			items = append(items, item)
 		}

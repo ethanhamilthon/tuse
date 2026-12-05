@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -86,12 +87,14 @@ func (a *App) tasks() int {
 
 func (a *App) status(width int) string {
 	s := a.Agent.Brief()
-	model := s.Model.String()
+	info := a.Agent.Config().Models[s.Model.Name]
+	model := cmp.Or(info.Display, s.Model.String())
 	if model == "" {
 		model = noModel
 	}
 	right := model + modelSep + string(s.Effort)
-	fields := append([]string{sectionGap + widget.ContextField(s.Context)}, widget.UsageFields(s.Usage)...)
+	s.Usage.Priced = s.Usage.Priced || info.In != nil || info.Out != nil || info.CacheRead != nil
+	fields := append([]string{sectionGap + widget.ContextField(s.Context, info.ContextSize)}, widget.UsageFields(s.Usage)...)
 	for i, f := range fields {
 		if i > 0 {
 			f = fieldGap + f

@@ -40,6 +40,8 @@ func (a *App) suggestions() []widget.Item {
 	switch {
 	case start < 0:
 		return nil
+	case a.draft == nil && strings.HasPrefix(word, entities.CommandTag):
+		return commandItems(strings.TrimPrefix(word, entities.CommandTag))
 	case strings.HasPrefix(word, entities.FileMark):
 		return fileItems(strings.TrimPrefix(word, entities.FileMark))
 	case strings.HasPrefix(word, entities.SnippetTag):
@@ -67,6 +69,14 @@ func (a *App) accept(enter bool) {
 		return
 	}
 	start, word := a.editor.Word()
+	if strings.HasPrefix(word, entities.CommandTag) {
+		a.editor.ReplaceWord(start, "", "")
+		draft := a.editor
+		a.editor = widget.Editor{}
+		a.draft = &draft
+		a.acceptCommand("", item, enter, true)
+		return
+	}
 	if !enter && strings.HasPrefix(word, entities.FileMark) {
 		a.edit(func() { a.editor.ReplaceWord(start, item.Label, "") })
 		return

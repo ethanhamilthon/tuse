@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,8 +19,10 @@ import (
 
 type file struct {
 	Env      environment
+	Models   []entities.ModelInfo
 	Settings struct {
-		LoadProject *bool `toml:"load_project"`
+		ScopeModels []string `toml:"scope_models"`
+		LoadProject *bool    `toml:"load_project"`
 	}
 	Providers map[string]struct {
 		Base  string
@@ -114,7 +117,25 @@ func Load(path, mode string) (entities.Config, error) {
 	if err != nil {
 		return entities.Config{}, err
 	}
+	models := map[string]entities.ModelInfo{}
+	for _, m := range f.Models {
+		m.ID, m.Display = f.Env.expand(m.ID), f.Env.expand(m.Display)
+		if _, ok := models[m.ID]; ok || m.ID == "" {
+			return entities.Config{}, fmt.Errorf("empty or duplicate model id %q", m.ID)
+		}
+		if m.ContextSize < 0 {
+			return entities.Config{}, fmt.Errorf("negative context_size for %q", m.ID)
+		}
+		for _, rate := range []*float64{m.In, m.Out, m.CacheRead} {
+			if rate != nil && (*rate < 0 || math.IsNaN(*rate) || math.IsInf(*rate, 0)) {
+				return entities.Config{}, fmt.Errorf("invalid price for %q", m.ID)
+			}
+		}
+		models[m.ID] = m
+	}
+	f.Env.expandModes(f.Settings.ScopeModels)
 	return entities.Config{
+		Models: models, ScopeModels: f.Settings.ScopeModels,
 		Env:       f.Env,
 		System:    system,
 		Providers: providers,

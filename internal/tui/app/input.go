@@ -44,8 +44,12 @@ func (a *App) submit() {
 }
 
 func (a *App) clear() {
-	a.editor.Reset()
-	a.images = map[string]entities.Attachment{}
+	if a.draft != nil {
+		a.editor, a.draft = *a.draft, nil
+	} else {
+		a.editor.Reset()
+		a.images = map[string]entities.Attachment{}
+	}
 	a.recall, a.dismissed = 0, false
 	a.refresh()
 }

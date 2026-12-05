@@ -17,6 +17,23 @@ Any string value that is exactly `$NAME` reads that variable. Names use ASCII le
 ## [settings]
 - `load_project` (bool, default true): append `./AGENTS.md` from the working directory to the system prompt.
 
+- `scope_models` (optional array of model IDs): only suggest these IDs in the TUI's /models picker. Omit to show all discovered models; an empty array shows none. This does not restrict manual selection.
+
+## [[models]]
+Optional metadata keyed by the provider's model ID. The display name is used in the status bar and model picker, not in API requests.
+
+```toml
+[[models]]
+id = "claude-sonnet-5-5"
+display = "Sonnet 5.5"
+in = 2
+out = 5
+cache_read = 0.2
+context_size = 1000000
+```
+
+Rates are USD per million tokens. Cached input is charged at `cache_read` instead of `in`; without a cache rate it uses the input rate. Missing input/output rates contribute zero. With a rate configured, the answer header shows estimated spend for the run and the status bar accumulates priced conversation requests for the session. Unpriced requests and background title generation are excluded. With a context size the status shows used/limit (e.g. `c10k/1m`).
+
 ## [providers.NAME]
 At least one is required. Order in the file is kept; `/models` lists models as `NAME/model`.
 - `base` (string): API base URL, e.g. `http://127.0.0.1:8317/`.

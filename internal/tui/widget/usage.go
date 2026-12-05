@@ -33,7 +33,17 @@ func UsageFields(u entities.Usage) []string {
 	if !u.CacheUnknown && u.In > 0 {
 		hit = fmt.Sprintf("h%.0f%%", 100*float64(u.Cached)/float64(u.In))
 	}
-	return []string{inMark + Tokens(u.In), outMark + Tokens(u.Out), hit}
+	fields := []string{inMark + Tokens(u.In), outMark + Tokens(u.Out), hit}
+	if u.Priced {
+		fields = append(fields, fmt.Sprintf("spent $%.4f", u.Spent))
+	}
+	return fields
 }
 
-func ContextField(n int64) string { return contextMark + Tokens(n) }
+func ContextField(n, limit int64) string {
+	field := contextMark + Tokens(n)
+	if limit > 0 {
+		field += "/" + Tokens(limit)
+	}
+	return field
+}

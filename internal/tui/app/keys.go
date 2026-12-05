@@ -65,6 +65,8 @@ func (a *App) enter(ev *tcell.EventKey) {
 
 func (a *App) escape() {
 	switch {
+	case a.draft != nil:
+		a.clear()
 	case a.suggest.Visible():
 		a.dismissed = true
 		a.refresh()

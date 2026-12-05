@@ -15,13 +15,15 @@ tasks:
   fmt:
     desc: Format all Go files
     cmds:
-      - gofmt -w .
+      - go run mvdan.cc/gofumpt@latest -w .
 
   fmt:check:
     desc: Fail if any Go file is not formatted
     silent: true
     cmds:
-      - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - |
+        out=$(go run mvdan.cc/gofumpt@latest -l .)
+        test -z "$out" || (echo "$out" && exit 1)
 
   vet:
     desc: Run go vet
@@ -29,10 +31,16 @@ tasks:
       - go vet ./...
 
   lint:
-    desc: Run staticcheck and report dead code
+    desc: Run staticcheck, modernize and report dead code
     cmds:
       - go run honnef.co/go/tools/cmd/staticcheck@latest ./...
       - go run golang.org/x/tools/cmd/deadcode@latest -test .
+      - go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest ./...
+
+  vuln:
+    desc: Check dependencies for known vulnerabilities
+    cmds:
+      - go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
   test:
     desc: Run tests with the race detector
@@ -52,6 +60,7 @@ tasks:
       - task: fmt:check
       - task: vet
       - task: lint
+      - task: vuln
       - task: size
       - task: build
       - task: test

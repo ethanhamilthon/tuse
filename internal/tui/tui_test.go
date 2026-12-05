@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
@@ -9,20 +8,6 @@ import (
 	"github.com/gdamore/tcell/v3/color"
 )
 
-func TestTranscriptGroups(t *testing.T) {
-	blocks := []block{{kind: "user", text: "hi"}, {kind: "tool", name: "bash", text: "pwd\n"}, {kind: "tool", name: "read", text: "path"}, {kind: "agent", text: "\nok"}}
-	ls := transcript(blocks, 8, dim)
-	var text []string
-	for _, l := range ls {
-		text = append(text, l.label+l.text)
-	}
-	if got := strings.Join(text, "\n"); got != "hi\n\n[bash] …\n[read] …\n\nok" {
-		t.Fatal(got)
-	}
-	if ls[2].labelStyle == ls[3].labelStyle || ls[3].style != tcell.StyleDefault.Foreground(color.DimGray) {
-		t.Fatal("unexpected tool colors")
-	}
-}
 func TestEditor(t *testing.T) {
 	var e editor
 	e.insert("абв\n1234")
@@ -42,48 +27,6 @@ func TestEditor(t *testing.T) {
 	_, row, col := e.layout(4)
 	if row != 1 || col != 0 {
 		t.Fatal(row, col)
-	}
-}
-
-func TestToolPreviewSingleRow(t *testing.T) {
-	for _, tc := range []struct {
-		width int
-		want  string
-	}{{20, "[bash] echo 界…"}, {13, "[bash] echo …"}, {3, "[b…"}, {6, "[bash]"}} {
-		ls := transcript([]block{{kind: "tool", name: "bash", text: "echo 界\nsecond command"}}, tc.width, dim)
-		if len(ls) != 1 || ls[0].label+ls[0].text != tc.want {
-			t.Errorf("width %d: %#v", tc.width, ls)
-		}
-	}
-}
-
-func TestToolDiffBelowCall(t *testing.T) {
-	for _, name := range []string{"patch", "write", "append"} {
-		ls := transcript([]block{{kind: "tool", name: name, text: "a.go", diff: "@@ -1 +1 @@\n-old\n+new\n"}}, 40, dim)
-		var rows []string
-		for _, l := range ls {
-			rows = append(rows, l.label+l.text)
-		}
-		path := "a.go"
-		if name == "append" || name == "patch" {
-			path += ":1"
-		}
-		if got := strings.Join(rows, "\n"); got != "["+name+"] "+path+" +1/-1\n1 - old\n1 + new" {
-			t.Fatal(got)
-		}
-	}
-}
-
-func TestWriteDiffLimit(t *testing.T) {
-	diff := "--- old\n+++ new\n@@ -1 +1,13 @@\n context\n" + strings.Repeat("+line\n", 12) + "\\ No newline at end of file\n"
-	rows := transcript([]block{{kind: "tool", name: "write", text: "a.txt", diff: diff}}, 40, dim)
-	if len(rows) != 12 || rows[0].text != " a.txt +12/-0" || rows[11].text != "  … 2 more lines" || rows[11].style != tcell.StyleDefault.Foreground(color.DimGray) {
-		t.Fatal(rows)
-	}
-	for i, row := range rows[1:11] {
-		if row.label != fmt.Sprint(i+2) || row.text != " + line" || row.labelStyle != tcell.StyleDefault.Foreground(color.GetColor("#454545")) {
-			t.Fatal(row)
-		}
 	}
 }
 
@@ -139,18 +82,21 @@ func TestStatusAfterAgent(t *testing.T) {
 	}
 }
 
-func TestEditPreviewStartLine(t *testing.T) {
-	for _, tc := range []struct {
-		diff string
-		want int
-	}{
-		{"@@ -118,3 +118,3 @@\n a\n b\n-hey\n+hello\n@@ -150 +150 @@\n-x\n+y\n", 120},
-		{"@@ -119 +119,2 @@\n last\n+appended\n", 120},
-		{"@@ -0,0 +1 @@\n+first\n", 1},
-	} {
-		_, _, _, got := editPreview(tc.diff, 80)
-		if got != tc.want {
-			t.Errorf("%q: first changed line %d, want %d", tc.diff, got, tc.want)
+func TestCodeBlock(t *testing.T) {
+	blocks := []block{{kind: "user", text: "hi"}, {kind: "tool", name: "code", text: "const x = sh(\"ls\")\nconsole.log(x)", output: 12}, {kind: "tool", name: "code", text: "1", output: -1}, {kind: "agent", text: "\nok"}}
+	var text []string
+	ls := transcript(blocks, 40, dim)
+	for _, l := range ls {
+		row := l.label + l.text
+		for _, s := range l.spans {
+			row += s.text
 		}
+		text = append(text, row)
+	}
+	if got := strings.Join(text, "\n"); got != "hi\n\n[code] 12 B output\nconst x = sh(\"ls\")\nconsole.log(x)\n\n[code] running\n1\n\nok" {
+		t.Fatal(got)
+	}
+	if ls[3].spans[0].style != codeKeyword || ls[3].spans[4].style != codeCall {
+		t.Fatal(ls[3].spans)
 	}
 }

@@ -1,6 +1,7 @@
 package config
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"os"
@@ -31,23 +32,27 @@ type file struct {
 	UI        struct {
 		Accent string
 	}
+	Code struct {
+		MaxOutput int `toml:"max_output"`
+		Timeout   int
+	}
 }
 
-// Load reads a tuse.toml and returns the API request and UI params it describes.
-func Load(path string) (entities.ApiRequestParams, entities.UIParams, error) {
+func Load(path string) (entities.Config, error) {
 	var f file
 	if _, err := toml.DecodeFile(path, &f); err != nil {
-		return entities.ApiRequestParams{}, entities.UIParams{}, err
+		return entities.Config{}, err
 	}
 	p, ok := f.Providers[f.Default.Provider]
 	if !ok {
-		return entities.ApiRequestParams{}, entities.UIParams{}, fmt.Errorf("provider %q not found", f.Default.Provider)
+		return entities.Config{}, fmt.Errorf("provider %q not found", f.Default.Provider)
 	}
 	system, err := f.system()
 	if err != nil {
-		return entities.ApiRequestParams{}, entities.UIParams{}, err
+		return entities.Config{}, err
 	}
-	return entities.ApiRequestParams{
+	code := entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)}
+	api := entities.ApiRequestParams{
 		System: system,
 		Model:  f.Default.Model,
 		Effort: f.Default.Effort,
@@ -56,10 +61,11 @@ func Load(path string) (entities.ApiRequestParams, entities.UIParams, error) {
 			Key:   expandEnv(p.Key),
 			Proto: entities.Proto(p.Proto),
 		},
-	}, entities.UIParams{Accent: f.UI.Accent, Completes: f.Completes}, nil
+	}
+	ui := entities.UIParams{Accent: f.UI.Accent, Completes: f.Completes}
+	return entities.Config{API: api, UI: ui, Code: code}, nil
 }
 
-// system joins all [systems.*] prompts, sorted by name.
 func (f *file) system() (string, error) {
 	var parts []string
 	for _, name := range slices.Sorted(maps.Keys(f.Systems)) {
@@ -76,7 +82,6 @@ func (f *file) system() (string, error) {
 	return strings.Join(parts, "\n\n"), nil
 }
 
-// expandEnv resolves "$NAME" to the environment variable NAME.
 func expandEnv(s string) string {
 	if name, ok := strings.CutPrefix(s, "$"); ok {
 		return os.Getenv(name)

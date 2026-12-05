@@ -8,11 +8,11 @@ import (
 )
 
 func main() {
-	params, ui, err := config.Load("tuse.toml")
+	cfg, err := config.Load("tuse.toml")
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := tui.Run(params, ui); err != nil {
+	if err := tui.Run(cfg); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -12,66 +12,136 @@ type span struct {
 	style tcell.Style
 }
 
+type mdState struct {
+	src         string
+	done, fence int
+	rows        []line
+}
+
+type md struct {
+	width             int
+	base, code, quote tcell.Style
+}
+
 var inlineMarkup = regexp.MustCompile("`([^`]+)`|\\*\\*([^*]+)\\*\\*|\\*([^*]+)\\*")
 
-// Parse only display text, on each snapshot: an unfinished delimiter stays
-// literal until its closing delimiter arrives in a later streaming chunk.
-func markdown(text string, width int, baseStyle, codeStyle, quoteStyle tcell.Style) []line {
-	var rows []line
-	fence := 0
-	for _, raw := range strings.Split(text, "\n") {
-		trimmed := strings.TrimLeft(raw, " ")
-		ticks := len(trimmed) - len(strings.TrimLeft(trimmed, "`"))
-		if len(raw)-len(trimmed) <= 3 && ticks >= 3 && (fence == 0 || ticks >= fence && strings.TrimSpace(trimmed[ticks:]) == "") {
-			if fence == 0 {
-				fence = ticks
-			} else {
-				fence = 0
+func markdown(text string, width int, base, code, quote tcell.Style) []line {
+	rows, _ := md{max(1, width), base, code, quote}.render(text, mdState{})
+	return rows
+}
+
+func (m md) render(text string, st mdState) ([]line, mdState) {
+	if !strings.HasPrefix(text, st.src[:st.done]) {
+		st = mdState{}
+	}
+	st.src = text
+	src := strings.Split(text[st.done:], "\n")
+	complete := src[:len(src)-1]
+	cut := commit(complete, st.fence)
+	st.rows = append(st.rows, m.lines(complete[:cut], &st.fence)...)
+	for _, l := range complete[:cut] {
+		st.done += len(l) + 1
+	}
+	fence := st.fence
+	return append(st.rows, m.lines(src[cut:], &fence)...), st
+}
+
+func commit(complete []string, fence int) int {
+	run := -1
+	for i, raw := range complete {
+		if fence == 0 && strings.Contains(raw, "|") {
+			if run < 0 {
+				run = i
 			}
 			continue
 		}
-		var runs []span
-		if fence != 0 {
-			runs = []span{{raw, codeStyle}}
-		} else {
-			style := baseStyle
-			hashes := len(raw) - len(strings.TrimLeft(raw, "#"))
-			switch {
-			case hashes >= 1 && hashes <= 6 && strings.HasPrefix(raw[hashes:], " "):
-				raw = strings.TrimSpace(raw[hashes:])
-				style = style.Bold(true)
-			case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ "):
-				raw = raw[:len(raw)-len(trimmed)] + "• " + trimmed[2:]
-			case strings.HasPrefix(raw, "> "):
-				raw = "│ " + raw[2:]
-				style = quoteStyle
-			}
-			pos := 0
-			for _, m := range inlineMarkup.FindAllStringSubmatchIndex(raw, -1) {
-				runs = append(runs, span{raw[pos:m[0]], style})
-				for i := 2; i < len(m); i += 2 {
-					if m[i] < 0 {
-						continue
-					}
-					s := style
-					switch i {
-					case 2:
-						s = codeStyle
-					case 4:
-						s = s.Bold(true)
-					case 6:
-						s = s.Italic(true)
-					}
-					runs = append(runs, span{raw[m[i]:m[i+1]], s})
-					break
-				}
-				pos = m[1]
-			}
-			runs = append(runs, span{raw[pos:], style})
+		run = -1
+		fence, _ = toggle(raw, fence)
+	}
+	if run >= 0 {
+		return run
+	}
+	return len(complete)
+}
+
+func toggle(raw string, fence int) (int, bool) {
+	trimmed := strings.TrimLeft(raw, " ")
+	ticks := len(trimmed) - len(strings.TrimLeft(trimmed, "`"))
+	if len(raw)-len(trimmed) > 3 || ticks < 3 {
+		return fence, false
+	}
+	if fence == 0 {
+		return ticks, true
+	}
+	if ticks >= fence && strings.TrimSpace(trimmed[ticks:]) == "" {
+		return 0, true
+	}
+	return fence, false
+}
+
+func (m md) lines(src []string, fence *int) []line {
+	var rows []line
+	for i := 0; i < len(src); i++ {
+		raw := strings.ReplaceAll(src[i], "\t", "    ")
+		if f, ok := toggle(raw, *fence); ok {
+			*fence = f
+			continue
 		}
-		rows = append(rows, wrapRuns(runs, max(1, width))...)
+		if *fence != 0 {
+			rows = append(rows, wrapRuns([]span{{raw, m.code}}, m.width)...)
+			continue
+		}
+		if n := tableLen(src[i:]); n > 0 {
+			rows = append(rows, m.table(src[i:i+n])...)
+			i += n - 1
+			continue
+		}
+		rows = append(rows, wrapRuns(m.styled(raw), m.width)...)
 	}
 	return rows
+}
+
+func (m md) styled(raw string) []span {
+	style := m.base
+	trimmed := strings.TrimLeft(raw, " ")
+	hashes := len(raw) - len(strings.TrimLeft(raw, "#"))
+	switch {
+	case hashes >= 1 && hashes <= 6 && strings.HasPrefix(raw[hashes:], " "):
+		raw = strings.TrimSpace(raw[hashes:])
+		style = style.Bold(true)
+	case strings.HasPrefix(trimmed, "- ") || strings.HasPrefix(trimmed, "* ") || strings.HasPrefix(trimmed, "+ "):
+		raw = raw[:len(raw)-len(trimmed)] + "• " + trimmed[2:]
+	case strings.HasPrefix(raw, "> "):
+		raw = "│ " + raw[2:]
+		style = m.quote
+	}
+	return m.inline(raw, style)
+}
+
+func (m md) inline(raw string, style tcell.Style) []span {
+	var runs []span
+	pos := 0
+	for _, match := range inlineMarkup.FindAllStringSubmatchIndex(raw, -1) {
+		runs = append(runs, span{raw[pos:match[0]], style})
+		for i := 2; i < len(match); i += 2 {
+			if match[i] < 0 {
+				continue
+			}
+			s := style
+			switch i {
+			case 2:
+				s = m.code
+			case 4:
+				s = s.Bold(true)
+			case 6:
+				s = s.Italic(true)
+			}
+			runs = append(runs, span{raw[match[i]:match[i+1]], s})
+			break
+		}
+		pos = match[1]
+	}
+	return append(runs, span{raw[pos:], style})
 }
 
 func wrapRuns(runs []span, width int) []line {

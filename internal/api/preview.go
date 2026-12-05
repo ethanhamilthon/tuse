@@ -7,6 +7,7 @@ import (
 
 type callPreview struct {
 	call                      entities.ToolCall
+	raw                       string
 	args                      strings.Builder
 	received, length, hexLeft int
 	quoted, escaped, skipping bool

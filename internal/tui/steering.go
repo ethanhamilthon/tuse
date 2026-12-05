@@ -1,16 +1,17 @@
 package tui
 
 import (
+	"context"
 	"strings"
-	"sync"
 	"time"
 
 	"tusev3/internal/entities"
 )
 
 type done struct {
-	err   error
-	usage entities.Usage
+	err     error
+	usage   entities.Usage
+	stopped bool
 }
 
 type turnBoundary chan string
@@ -45,14 +46,31 @@ func (a *app) accept(prompt string) {
 	a.add(block{kind: "user", text: prompt})
 }
 
-func (a *app) run(wg *sync.WaitGroup, prompt string) {
+func (a *app) run(prompt string) {
 	a.busy = true
 	a.start = time.Now()
+	ctx, cancel := context.WithCancel(a.ctx)
+	a.cancel = cancel
 	stop := make(chan struct{})
-	wg.Go(func() {
-		usage, err := a.agent.Run(a.ctx, prompt, a.steering)
+	a.wg.Go(func() {
+		usage, err := a.agent.Run(ctx, prompt, a.steering)
 		close(stop)
-		a.post(done{err, usage})
+		a.post(done{err, usage, ctx.Err() != nil})
 	})
-	wg.Go(func() { a.tick(stop) })
+	a.wg.Go(func() { a.tick(stop) })
+}
+
+func (a *app) stop() {
+	if a.busy {
+		a.cancel()
+	}
+}
+
+func (a *app) nextPrompt() string {
+	parts := a.tasks
+	a.tasks = nil
+	if prompt := a.takePending(); prompt != "" {
+		parts = append(parts, prompt)
+	}
+	return strings.Join(parts, "\n\n")
 }

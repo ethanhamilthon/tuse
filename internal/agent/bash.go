@@ -3,25 +3,68 @@ package agent
 import (
 	"bytes"
 	"context"
-
+	"fmt"
 	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
 )
 
-var Bash = newTool("bash",
-	"Run shell commands such as git, builds, and tests; returns combined stdout and stderr. Prefer list for project discovery, read for file contents, and grep for content searches. Never use bash to change files when patch (targeted edits), write (create or replace), append (add at EOF), or delete (remove a file) can do it. This includes shell redirection, sed -i, rm, and scripts that edit files.",
-	map[string]any{
-		"command": prop("string", "Command to run."),
-	},
-	func(ctx context.Context, p struct{ Command string }) (string, error) {
-		var out bytes.Buffer
-		cmd := exec.CommandContext(ctx, "bash", "-c", p.Command)
-		cmd.Stdout = &out
-		cmd.Stderr = cmd.Stdout
-		err := cmd.Run()
-		if err != nil {
-			return out.String() + "\n", err
-		}
-		return out.String(), nil
-	},
-	func(p struct{ Command string }) string { return p.Command },
-)
+type ShResult struct {
+	Exit int    `json:"exit"`
+	Out  string `json:"out"`
+	Err  string `json:"err"`
+	Ms   int64  `json:"ms"`
+}
+
+type Task struct {
+	Cwd, Command string
+	Result       ShResult
+}
+
+type Background struct {
+	Ctx  context.Context
+	Done func(Task)
+}
+
+const spawned = "[bash command spawned as a background task]"
+
+func sh(ctx context.Context, command, cwd string) ShResult {
+	var stdout, stderr bytes.Buffer
+	cmd := exec.CommandContext(ctx, "bash", "-c", command)
+	cmd.Dir = cwd
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	cmd.WaitDelay = time.Second
+	start := time.Now()
+	err := cmd.Run()
+	r := ShResult{Exit: -1, Ms: time.Since(start).Milliseconds()}
+	if cmd.ProcessState != nil {
+		r.Exit = cmd.ProcessState.ExitCode()
+	}
+	if err != nil && r.Exit < 0 {
+		stderr.WriteString(err.Error())
+	}
+	r.Out, r.Err = stdout.String(), stderr.String()
+	return r
+}
+
+func spawn(bg Background, command, cwd string, limit int) {
+	dir, err := filepath.Abs(cwd)
+	if err != nil {
+		dir = cwd
+	}
+	r := sh(bg.Ctx, command, cwd)
+	r.Out, r.Err = truncate(r.Out, limit), truncate(r.Err, limit)
+	bg.Done(Task{Cwd: dir, Command: command, Result: r})
+}
+
+func (t Task) Message() string {
+	return fmt.Sprintf("[task] %s\n$ %s\nexit %d in %dms\n%s%s", t.Cwd, t.Command, t.Result.Exit, t.Result.Ms, t.Result.Out, t.Result.Err)
+}
+
+func truncate(s string, limit int) string {
+	if limit <= 0 || len(s) <= limit {
+		return s
+	}
+	return strings.ToValidUTF8(s[:limit], "") + fmt.Sprintf("\n[output truncated: %d of %d bytes shown]\n", limit, len(s))
+}

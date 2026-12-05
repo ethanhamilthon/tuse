@@ -21,7 +21,6 @@ type snapshot struct {
 	History       []entities.Message
 	Usage         entities.Usage
 	ContextTokens int64
-	Diffs         map[string]string `json:",omitempty"`
 }
 
 func openSessions() (*sessions, error) {
@@ -41,7 +40,7 @@ func openSessions() (*sessions, error) {
 	if err != nil {
 		return nil, err
 	}
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, project TEXT NOT NULL, data BLOB NOT NULL, updated INTEGER NOT NULL)`)
+	_, err = db.Exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, project TEXT NOT NULL, data BLOB NOT NULL, updated INTEGER NOT NULL)`)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -65,7 +64,8 @@ func (s *sessions) save(state snapshot) error {
 	return err
 }
 
-func (a *app) resume(s *sessions, id int64) {
+func (a *app) resume(id int64) {
+	s := a.store
 	var data []byte
 	err := s.db.QueryRow(`SELECT data FROM sessions WHERE project=? AND id=?`, s.project, id).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -82,13 +82,19 @@ func (a *app) resume(s *sessions, id int64) {
 	}
 	s.id = id
 	a.agent.Restore(state.History)
+	a.mu.Lock()
 	a.session, a.contextTokens = state.Usage, state.ContextTokens
+	a.mu.Unlock()
 	a.out, a.toolRows = nil, make(map[string]int)
 	a.scroll, a.total = 0, 0
 	for _, msg := range state.History {
 		switch msg.Role {
 		case entities.RoleUser:
-			a.add(block{kind: "user", text: msg.Text})
+			if b, ok := taskBlock(msg.Text); ok {
+				a.add(b)
+			} else {
+				a.add(block{kind: "user", text: msg.Text})
+			}
 		case entities.RoleAssistant:
 			if msg.Summary != "" {
 				a.add(block{kind: "thinking", text: msg.Summary})
@@ -96,19 +102,24 @@ func (a *app) resume(s *sessions, id int64) {
 			a.add(block{kind: "agent", text: msg.Text})
 			for _, call := range msg.Calls {
 				a.toolRows[call.ID] = len(a.out)
-				a.add(block{kind: "tool", name: call.Name, text: a.agent.ToolSummary(call.Name, call.Args), diff: state.Diffs[call.ID]})
+				a.add(block{kind: "tool", name: call.Name, text: a.agent.ToolSummary(call.Name, call.Args), output: -1})
+			}
+		case entities.RoleTool:
+			if row, ok := a.toolRows[msg.CallID]; ok {
+				a.out[row].output = len(msg.Text)
 			}
 		}
 	}
 	a.add(block{kind: "status", text: "Session resumed."})
 }
 
-func (a *app) snapshot() snapshot {
-	diffs := make(map[string]string)
-	for id, row := range a.toolRows {
-		if diff := a.out[row].diff; diff != "" {
-			diffs[id] = diff
-		}
+func (a *app) save() { a.Checkpoint(a.agent.History()) }
+
+func (a *app) Checkpoint(history []entities.Message) {
+	a.mu.Lock()
+	state := snapshot{History: history, Usage: a.session, ContextTokens: a.contextTokens}
+	a.mu.Unlock()
+	if err := a.store.save(state); err != nil {
+		a.add(block{kind: "error", text: "Save failed: " + err.Error()})
 	}
-	return snapshot{History: a.agent.History(), Usage: a.session, ContextTokens: a.contextTokens, Diffs: diffs}
 }

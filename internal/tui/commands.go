@@ -29,7 +29,7 @@ func (a *app) commands() []string {
 	}
 	prefix := string(a.input[start+1 : a.pos])
 	var matches []string
-	for _, name := range []string{"new", "quit", "resume"} {
+	for _, name := range []string{"new", "quit", "resume", "stop"} {
 		if strings.HasPrefix(name, prefix) {
 			matches = append(matches, name)
 		}
@@ -60,7 +60,6 @@ func (a *app) drawCommands(w, bottom int) int {
 			label = "> " + name
 			style = style.Background(a.accent.GetForeground()).Foreground(color.Black)
 		}
-		label = displaywidth.TruncateString(label, w, "…")
 		label += strings.Repeat(" ", max(0, w-displaywidth.String(label)))
 		a.s.PutStrStyled(chatPadding, y+i, label, style)
 	}

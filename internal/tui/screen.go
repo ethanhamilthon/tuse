@@ -29,7 +29,7 @@ func (a *app) ToolCall(id, name, args string) {
 	if a.toolRows == nil {
 		a.toolRows = make(map[string]int)
 	}
-	b := block{kind: "tool", name: name, text: args}
+	b := block{kind: "tool", name: name, text: args, output: -1}
 	if i, ok := a.toolRows[id]; ok {
 		if a.out[i].text == args && a.out[i].name == name {
 			a.mu.Unlock()
@@ -43,10 +43,10 @@ func (a *app) ToolCall(id, name, args string) {
 	a.mu.Unlock()
 	a.redrawSoon()
 }
-func (a *app) ToolDiff(id, diff string) {
+func (a *app) ToolOutput(id string, bytes int) {
 	a.mu.Lock()
 	if row, ok := a.toolRows[id]; ok {
-		a.out[row].diff = diff
+		a.out[row].output = bytes
 	}
 	a.mu.Unlock()
 	a.redrawSoon()
@@ -106,11 +106,10 @@ func (a *app) draw() {
 	}
 	right := a.footer(w - 1 - leftWidth)
 	if w > 0 && h > 0 {
-		right = displaywidth.TruncateString(right, w, "…")
-		x := w - displaywidth.String(right)
+		x := max(0, w-displaywidth.String(right))
 		s.PutStrStyled(0, h-1, strings.Repeat(" ", w), panel)
-		if x > 1 {
-			s.PutStrStyled(0, h-1, displaywidth.TruncateString(left, x-1, "…"), style.Background(panelBG))
+		if x > displaywidth.String(left) {
+			s.PutStrStyled(0, h-1, left, style.Background(panelBG))
 		}
 		s.PutStrStyled(x, h-1, right, dim.Background(panelBG))
 	}
@@ -133,6 +132,9 @@ func (a *app) draw() {
 		s.HideCursor()
 	}
 	a.mu.Lock()
+	if n := len(a.out); a.busy && n > 0 && a.out[n-1].kind == "thinking" {
+		a.out[n-1].secs = int(time.Since(a.out[n-1].start).Seconds())
+	}
 	blocks := append([]block(nil), a.out...)
 	a.mu.Unlock()
 	chatWidth := max(0, w-2*chatPadding)
@@ -169,6 +171,9 @@ func (a *app) draw() {
 func kilo(n int64) string { return fmt.Sprintf("%.1fK", float64(n)/1000) }
 func cwd() string {
 	dir, _ := os.Getwd()
+	return tilde(dir)
+}
+func tilde(dir string) string {
 	if home, err := os.UserHomeDir(); err == nil {
 		if rest, ok := strings.CutPrefix(dir, home); ok {
 			return "~" + rest
@@ -184,8 +189,9 @@ func (a *app) Thinking(summary string) {
 	a.mu.Lock()
 	if n := len(a.out); n > 0 && a.out[n-1].kind == "thinking" {
 		a.out[n-1].text += summary
+		a.out[n-1].secs = int(time.Since(a.out[n-1].start).Seconds())
 	} else {
-		a.out = append(a.out, block{kind: "thinking", text: summary})
+		a.out = append(a.out, block{kind: "thinking", text: summary, start: time.Now()})
 	}
 	a.mu.Unlock()
 	a.redrawSoon()

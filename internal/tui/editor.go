@@ -2,6 +2,7 @@ package tui
 
 import (
 	"github.com/clipperhouse/displaywidth"
+	"slices"
 	"strings"
 	"unicode/utf8"
 )
@@ -15,9 +16,7 @@ type editor struct {
 func (e *editor) insert(s string) {
 	r := []rune(s)
 	e.shift(e.pos, len(r))
-	e.input = append(e.input, make([]rune, len(r))...)
-	copy(e.input[e.pos+len(r):], e.input[e.pos:])
-	copy(e.input[e.pos:], r)
+	e.input = slices.Insert(e.input, e.pos, r...)
 	e.pos += len(r)
 }
 func (e *editor) backspace() {

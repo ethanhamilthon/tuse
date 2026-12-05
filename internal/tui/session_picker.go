@@ -32,8 +32,8 @@ func (s *sessions) list() ([]sessionChoice, error) {
 	return choices, rows.Err()
 }
 
-func (a *app) pickSession(s *sessions) {
-	choices, err := s.list()
+func (a *app) pickSession() {
+	choices, err := a.store.list()
 	if err != nil {
 		a.add(block{kind: "error", text: "Resume failed: " + err.Error()})
 	} else if len(choices) == 0 {
@@ -42,7 +42,7 @@ func (a *app) pickSession(s *sessions) {
 	a.choices, a.selected = choices, 0
 }
 
-func (a *app) sessionKey(key tcell.Key, s *sessions) bool {
+func (a *app) sessionKey(key tcell.Key) bool {
 	if len(a.choices) == 0 || key == tcell.KeyCtrlC {
 		return false
 	}
@@ -53,7 +53,7 @@ func (a *app) sessionKey(key tcell.Key, s *sessions) bool {
 		a.selected = (a.selected + 1) % len(a.choices)
 	case tcell.KeyEnter, tcell.KeyEsc:
 		if key == tcell.KeyEnter {
-			a.resume(s, a.choices[a.selected].id)
+			a.resume(a.choices[a.selected].id)
 		}
 		a.choices, a.selected = nil, 0
 	}

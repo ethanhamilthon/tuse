@@ -10,12 +10,13 @@ const (
 
 // Message is one entry of the conversation history.
 type Message struct {
-	ImageURL string // optional image data URL for a tool output
-	Summary  string `json:",omitempty"`
-	Role     Role
-	Text     string     // user/assistant text or tool output
-	Calls    []ToolCall // assistant: requested tool calls
-	CallID   string     // tool: id of the call this output answers
+	Images    []string `json:",omitempty"`
+	Summary   string   `json:",omitempty"`
+	Signature string   `json:",omitempty"` // messages: signature of the thinking block
+	Role      Role
+	Text      string     // user/assistant text or tool output
+	Calls     []ToolCall // assistant: requested tool calls
+	CallID    string     // tool: id of the call this output answers
 }
 
 // Usage counts tokens spent on a request.
@@ -45,7 +46,11 @@ type Tool struct {
 
 type Proto string
 
-const ProtoResponses Proto = "responses"
+const (
+	ProtoResponses Proto = "responses"
+	ProtoChat      Proto = "chat"
+	ProtoMessages  Proto = "messages"
+)
 
 type Provider struct {
 	Base  string
@@ -63,6 +68,17 @@ type ApiRequestParams struct {
 type Complete struct {
 	Text string
 	File string
+}
+
+type CodeParams struct {
+	MaxOutput int
+	Timeout   int
+}
+
+type Config struct {
+	API  ApiRequestParams
+	UI   UIParams
+	Code CodeParams
 }
 
 type UIParams struct {

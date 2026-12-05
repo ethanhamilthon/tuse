@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"io"
 	"testing"
 	"time"
 
@@ -13,7 +12,7 @@ func TestRunCallsOverlapsAndPreservesOrder(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	second := make(chan struct{})
-	a := &Agent{tools: map[string]Tool{"probe": {Run: func(ctx context.Context, arg string, _ io.Writer) toolResult {
+	a := &Agent{out: nopOutput{}, tools: map[string]Tool{"probe": {Run: func(ctx context.Context, arg string) toolResult {
 		if arg == "first" {
 			select {
 			case <-second:
@@ -36,3 +35,11 @@ func TestRunCallsOverlapsAndPreservesOrder(t *testing.T) {
 		}
 	}
 }
+
+type nopOutput struct{}
+
+func (nopOutput) Write(p []byte) (int, error)   { return len(p), nil }
+func (nopOutput) ToolCall(_, _, _ string)       {}
+func (nopOutput) ToolOutput(string, int)        {}
+func (nopOutput) TurnUsage(entities.Usage)      {}
+func (nopOutput) Checkpoint([]entities.Message) {}

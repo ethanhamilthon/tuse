@@ -4,9 +4,9 @@ effort = "medium"
 provider = "main"
 
 [providers.main]
-base = "http://127.0.0.1:8317/v1"
+base = "http://127.0.0.1:8317/"
 key = "123456" # or $ENV
-proto = "responses" # or "chat" or "messages", но это потом, щас только responses
+proto = "messages" # or "chat" (OpenAI chat completions) or "messages" (Anthropic)
 
 [systems.main]
 text = '''
@@ -16,6 +16,10 @@ Batch independent calls; put dependent or conflicting operations in separate tur
 
 [systems.agentsmd]
 file = "AGENTS.md"
+
+[code]
+max_output = 4096
+timeout = 30
 
 [ui]
 accent = "#B7A6DB"

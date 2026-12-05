@@ -1,30 +1,22 @@
 package agent
 
 import (
+	"bytes"
 	"context"
+	"fmt"
 	"io/fs"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 )
 
-const listLimit = 200
-
-type listArgs struct{ Path *string }
-
-func (p listArgs) root() string {
-	if p.Path == nil || *p.Path == "" {
-		return "."
+func walkFiles(ctx context.Context, root string, visit func(path string) error) error {
+	if root == "" {
+		root = "."
 	}
-	return filepath.Clean(*p.Path)
-}
-
-var List = newTool("list", "Discover project files recursively before reading them. Returns up to 200 paths, skipping hidden directories; use a subdirectory to narrow the listing.", map[string]any{"path": prop([]string{"string", "null"}, "Directory to list; null for current directory.")}, listFiles, listArgs.root)
-
-func listFiles(ctx context.Context, p listArgs) (string, error) {
-	root := p.root()
-	var out strings.Builder
-	count := 0
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+	root = filepath.Clean(root)
+	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -37,17 +29,36 @@ func listFiles(ctx context.Context, p listArgs) (string, error) {
 			}
 			return nil
 		}
-		if count == listLimit {
-			out.WriteString("... more files, list a subdirectory\n")
-			return filepath.SkipAll
-		}
-		count++
-		out.WriteString(path)
-		out.WriteByte('\n')
+		return visit(path)
+	})
+}
+
+func listFiles(ctx context.Context, root string) ([]string, error) {
+	files := []string{}
+	err := walkFiles(ctx, root, func(path string) error {
+		files = append(files, path)
 		return nil
 	})
-	if err == nil && count == 0 {
-		return "no files", nil
+	return files, err
+}
+
+func grepFiles(ctx context.Context, pattern, root string) ([]string, error) {
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, err
 	}
-	return out.String(), err
+	matches := []string{}
+	err = walkFiles(ctx, root, func(path string) error {
+		b, err := os.ReadFile(path)
+		if err != nil || bytes.IndexByte(b, 0) >= 0 {
+			return nil
+		}
+		for i, line := range strings.Split(strings.TrimSuffix(string(b), "\n"), "\n") {
+			if re.MatchString(line) {
+				matches = append(matches, fmt.Sprintf("%s:%d: %s", path, i+1, line))
+			}
+		}
+		return nil
+	})
+	return matches, err
 }

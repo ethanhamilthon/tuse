@@ -33,3 +33,17 @@ Tuse работает через единственный глобальный �
 After each successful prompt, Tuse saves the conversation (including tool results) locally in `~/.tuse/sessions/history.db`. Use `/resume` to list sessions for the current working directory, most recently updated first. Use ↑/↓ to select a session, Enter to continue it, or Esc to cancel. `/new` starts a fresh conversation without overwriting the previous one.
 
 SQLite support is built in. You can build Tuse with `CGO_ENABLED=0 go build` without a C compiler.
+
+## Code tool
+
+The agent works through a single JavaScript tool. `sh(command, {cwd, spawn})` returns `{exit, out, err, ms}` and never throws. With `spawn: true` the command runs in the background; when it finishes, its result is sent to the agent as a `[task]` message. Limits are set in `tuse.toml`:
+
+```toml
+[code]
+max_output = 4096 # bytes of script output returned to the model
+timeout = 30      # seconds per script
+```
+
+## Stopping and quitting
+
+`Esc` or `/stop` stops the running agent. `Ctrl+C` does nothing; use `/quit` to exit.

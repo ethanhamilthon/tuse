@@ -6,7 +6,6 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"sync"
 	"unicode"
 
 	"github.com/clipperhouse/displaywidth"
@@ -122,7 +121,7 @@ func (a *app) expand(prompt string) (string, error) {
 	return b.String(), nil
 }
 
-func (a *app) submit(wg *sync.WaitGroup) {
+func (a *app) submit() {
 	prompt := strings.TrimSpace(string(a.input))
 	if prompt == "" {
 		return
@@ -137,5 +136,5 @@ func (a *app) submit(wg *sync.WaitGroup) {
 		return
 	}
 	a.accept(prompt)
-	a.run(wg, expanded)
+	a.run(expanded)
 }

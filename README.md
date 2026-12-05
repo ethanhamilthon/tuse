@@ -10,12 +10,10 @@ Tuse takes a third approach: a lightweight agent you can adapt to your workflow 
 2. Install the latest GitHub release on macOS or Linux (arm64 or amd64). No Go toolchain is required:
 
    ```sh
-   repo=ethanhamilthon/tuse
-   curl -fsSLo install.sh "https://github.com/$repo/releases/latest/download/install.sh"
-   sh install.sh "$repo"
+   curl -fsSL https://github.com/ethanhamilthon/tuse/releases/latest/download/install.sh | sh
    ```
 
-   To install a specific release, pass its tag as the second argument (for example, `sh install.sh "$repo" v1.0.0`). The installer verifies the binary’s SHA-256 checksum before replacing `~/.local/bin/tuse`. Set `TUSE_INSTALL_DIR` to choose another directory.
+   To install a specific release, replace `| sh` with `| sh -s -- ethanhamilthon/tuse v0.18.1`, substituting the desired tag. The installer verifies the binary’s SHA-256 checksum before replacing `~/.local/bin/tuse`. Set `TUSE_INSTALL_DIR` to choose another directory.
 
 3. Create `~/.config/tuse.toml` and add your provider. This example uses a local proxy with the OpenAI Responses API. Adjust the endpoint and protocol for your provider, and set `TUSE_API_KEY` in your environment.
 

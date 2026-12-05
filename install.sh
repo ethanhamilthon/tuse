@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-repo=${1:?Usage: sh install.sh OWNER/REPO [TAG]}
+repo=${1:-ethanhamilthon/tuse}
 base="https://github.com/$repo/releases"
 if [ "$#" -gt 1 ]; then
     base="$base/download/$2"

@@ -29,7 +29,7 @@ Prompt snippets inserted by typing `#NAME` in the input. Same keys as systems: `
 
 ## [hooks.NAME]
 Shell commands run in the background with bash in the working directory. A non-zero exit is shown as an error in the transcript; the model never sees hook output. Hooks run in config order and never block the agent.
-- `on` (string): event, one of `start`, `end`, `agent`, `user`, `rename`, `model_change`, `code`.
+- `on` (string): event, one of `start`, `end`, `agent`, `user`, `rename`, `model_change`, `code`, `task`.
 - `run` (string): bash command.
 
 Events:
@@ -40,9 +40,10 @@ Events:
 - `rename`: the session was renamed with /rename.
 - `model_change`: the model or effort changed with /models or /efforts.
 - `code`: a code tool call finished.
+- `task`: a background task finished and its `[task]` message starts a turn, or is queued if the agent is running.
 
 Environment variables:
-- `TUSE_EVENT`: start, end, agent or user.
+- `TUSE_EVENT`: the event name.
 - `TUSE_REASON`: reason of start and end, empty otherwise.
 - `TUSE_HOOK_NAME`: NAME of the hook.
 - `TUSE_SESSION_ID`: session id; empty until the first message of a new session is saved.
@@ -50,7 +51,7 @@ Environment variables:
 - `TUSE_SESSION_MODEL`: `provider/model`.
 - `TUSE_SESSION_EFFORT`: low, medium or high.
 - `TUSE_AGENT_MESSAGE`: final answer text, only for agent.
-- `TUSE_USER_MESSAGE`: message with @files and #completes expanded, only for user.
+- `TUSE_USER_MESSAGE`: message with @files and #completes expanded, only for user; the `[task]` message for task.
 - `TUSE_OLD_NAME`: previous session name, only for rename.
 - `TUSE_CODE`: the script, only for code.
 - `TUSE_OUTPUT`: the script output returned to the model, only for code.

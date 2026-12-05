@@ -12,9 +12,10 @@ const (
 	HookRename      HookEvent = "rename"
 	HookModelChange HookEvent = "model_change"
 	HookCode        HookEvent = "code"
+	HookTask        HookEvent = "task"
 )
 
-var HookEvents = []HookEvent{HookStart, HookEnd, HookUser, HookAgent, HookRename, HookModelChange, HookCode}
+var HookEvents = []HookEvent{HookStart, HookEnd, HookUser, HookAgent, HookRename, HookModelChange, HookCode, HookTask}
 
 type HookReason string
 

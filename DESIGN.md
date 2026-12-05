@@ -106,6 +106,7 @@ type Client interface {
 | rename | /rename | TUSE_SESSION_NAME, TUSE_OLD_NAME |
 | model_change | /models or /efforts | TUSE_SESSION_MODEL, TUSE_SESSION_EFFORT |
 | code | after every code call | TUSE_CODE, TUSE_OUTPUT, TUSE_FILES |
+| task | background task finished and starts a turn | TUSE_USER_MESSAGE |
 
 All hooks also get TUSE_EVENT, TUSE_REASON, TUSE_HOOK_NAME, TUSE_SESSION_ID, TUSE_SESSION_NAME, TUSE_SESSION_MODEL and TUSE_SESSION_EFFORT.
 

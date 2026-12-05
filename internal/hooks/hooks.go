@@ -60,6 +60,9 @@ func envFor(ev entities.Event) (entities.HookEnv, bool) {
 	case entities.SessionEnded:
 		return entities.HookEnv{Event: entities.HookEnd, Reason: e.Reason}, true
 	case entities.UserSent:
+		if e.Message.Task != nil {
+			return entities.HookEnv{Event: entities.HookTask, UserMessage: e.Message.Text}, true
+		}
 		return entities.HookEnv{Event: entities.HookUser, UserMessage: e.Message.Text}, e.Message.IsPrompt()
 	case entities.Answered:
 		return entities.HookEnv{Event: entities.HookAgent, AgentMessage: e.Message.Text}, true

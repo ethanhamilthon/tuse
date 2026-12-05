@@ -16,8 +16,6 @@ import (
 	"tusev3/internal/entities"
 )
 
-const projectFile = "AGENTS.md"
-
 type file struct {
 	Settings struct {
 		LoadProject *bool `toml:"load_project"`
@@ -27,8 +25,8 @@ type file struct {
 		Key   string
 		Proto string
 	}
-	Systems   map[string]entities.Complete
-	Completes map[string]entities.Complete
+	Systems   map[string]entities.Snippet
+	Completes map[string]entities.Snippet
 	UI        struct {
 		Accent    string
 		DiffLines int `toml:"diff_lines"`
@@ -47,14 +45,14 @@ func Find(path string) string {
 	if path != "" {
 		return path
 	}
-	if _, err := os.Stat("tuse.toml"); err == nil {
-		return "tuse.toml"
+	if _, err := os.Stat(FileName); err == nil {
+		return FileName
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return "tuse.toml"
+		return FileName
 	}
-	return filepath.Join(home, ".config", "tuse.toml")
+	return filepath.Join(home, globalDir, FileName)
 }
 
 func Load(path string) (entities.Config, error) {
@@ -71,9 +69,9 @@ func Load(path string) (entities.Config, error) {
 	for name, c := range f.Completes {
 		f.Completes[name] = resolve(dir, c)
 	}
-	providers := f.providers(meta)
-	if len(providers) == 0 {
-		return entities.Config{}, errors.New("no providers configured")
+	providers, err := f.providers(meta)
+	if err != nil {
+		return entities.Config{}, err
 	}
 	hooks, err := f.hooks(meta)
 	if err != nil {
@@ -82,40 +80,48 @@ func Load(path string) (entities.Config, error) {
 	return entities.Config{
 		System:    system,
 		Providers: providers,
-		UI:        entities.UIParams{Accent: f.UI.Accent, DiffLines: cmp.Or(f.UI.DiffLines, 8), Completes: f.Completes},
-		Code:      entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)},
+		Completes: f.Completes,
+		UI:        entities.UIParams{Accent: cmp.Or(f.UI.Accent, defaultAccent), DiffLines: cmp.Or(f.UI.DiffLines, defaultDiff)},
+		Code:      entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, defaultOutput), Timeout: cmp.Or(f.Code.Timeout, defaultTimeout)},
 		Hooks:     hooks,
 	}, nil
 }
 
-func (f *file) providers(meta toml.MetaData) []entities.Provider {
-	var out []entities.Provider
+func ordered(meta toml.MetaData, table string) []string {
+	var names []string
 	for _, key := range meta.Keys() {
-		if len(key) != 2 || key[0] != "providers" {
-			continue
+		if len(key) == 2 && key[0] == table {
+			names = append(names, key[1])
 		}
-		p := f.Providers[key[1]]
-		out = append(out, entities.Provider{
-			Name:  key[1],
-			Base:  p.Base,
-			Key:   expandEnv(p.Key),
-			Proto: entities.Proto(p.Proto),
-		})
 	}
-	return out
+	return names
+}
+
+func (f *file) providers(meta toml.MetaData) ([]entities.Provider, error) {
+	var out []entities.Provider
+	for _, name := range ordered(meta, "providers") {
+		p := f.Providers[name]
+		proto := entities.Proto(p.Proto)
+		if !slices.Contains(entities.Protos, proto) {
+			return nil, fmt.Errorf("provider %q: unknown proto %q", name, p.Proto)
+		}
+		out = append(out, entities.Provider{Name: name, Base: p.Base, Key: expandEnv(p.Key), Proto: proto})
+	}
+	if len(out) == 0 {
+		return nil, errors.New("no providers configured")
+	}
+	return out, nil
 }
 
 func (f *file) hooks(meta toml.MetaData) ([]entities.Hook, error) {
 	var out []entities.Hook
-	for _, key := range meta.Keys() {
-		if len(key) != 2 || key[0] != "hooks" {
-			continue
+	for _, name := range ordered(meta, "hooks") {
+		h := f.Hooks[name]
+		on := entities.HookEvent(h.On)
+		if !slices.Contains(entities.HookEvents, on) {
+			return nil, fmt.Errorf("hook %q: unknown event %q", name, h.On)
 		}
-		h := f.Hooks[key[1]]
-		if !slices.Contains([]string{"start", "end", "agent", "user"}, h.On) {
-			return nil, fmt.Errorf("hook %q: unknown event %q", key[1], h.On)
-		}
-		out = append(out, entities.Hook{Name: key[1], On: h.On, Run: h.Run})
+		out = append(out, entities.Hook{Name: name, On: on, Run: h.Run})
 	}
 	return out, nil
 }
@@ -123,30 +129,30 @@ func (f *file) hooks(meta toml.MetaData) ([]entities.Hook, error) {
 func (f *file) system(dir string) (string, error) {
 	var parts []string
 	for _, name := range slices.Sorted(maps.Keys(f.Systems)) {
-		text, err := read(resolve(dir, f.Systems[name]))
+		text, err := Read(resolve(dir, f.Systems[name]))
 		if err != nil {
 			return "", err
 		}
 		parts = append(parts, text)
 	}
 	if f.Settings.LoadProject == nil || *f.Settings.LoadProject {
-		b, err := os.ReadFile(projectFile)
+		b, err := os.ReadFile(ProjectFile)
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return "", err
 		}
 		parts = append(parts, strings.TrimSpace(string(b)))
 	}
-	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), "\n\n"), nil
+	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), systemSep), nil
 }
 
-func resolve(dir string, c entities.Complete) entities.Complete {
+func resolve(dir string, c entities.Snippet) entities.Snippet {
 	if c.File != "" && !filepath.IsAbs(c.File) {
 		c.File = filepath.Join(dir, c.File)
 	}
 	return c
 }
 
-func read(c entities.Complete) (string, error) {
+func Read(c entities.Snippet) (string, error) {
 	if c.File == "" {
 		return strings.TrimSpace(c.Text), nil
 	}
@@ -155,7 +161,7 @@ func read(c entities.Complete) (string, error) {
 }
 
 func expandEnv(s string) string {
-	if name, ok := strings.CutPrefix(s, "$"); ok {
+	if name, ok := strings.CutPrefix(s, envPrefix); ok {
 		return os.Getenv(name)
 	}
 	return s

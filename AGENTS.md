@@ -1,8 +1,8 @@
-# Project Rules (Tuse, ~/projects/tusev3)
-Read about the project in README.md
+# Project Rules (Tuse, ~/projects/tusev3_2)
+Read about the project in README.md and the architecture in DESIGN.md
 
 Rules:
-- Keep under 200 LOC per file
+- Keep under 300 LOC per file
 - Everything in English: docs, UI, config, comments and etc
 - Write idiomatic Go
 - Implement the most stupidly simple versions first, do not overengineer

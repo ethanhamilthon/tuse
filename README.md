@@ -22,9 +22,9 @@ proto = "responses"
 
 ## Docs
 
-- [Tuse overview](internal/agent/docs/main.md)
-- [Config reference](internal/agent/docs/config.md): every option of `tuse.toml`, including hooks and their `TUSE_*` variables
-- [CLI and TUI](internal/agent/docs/cli.md): flags, commands, keys
+- [Tuse overview](internal/js/docs/main.md)
+- [Config reference](internal/js/docs/config.md): every option of `tuse.toml`, including hooks and their `TUSE_*` variables
+- [CLI and TUI](internal/js/docs/cli.md): flags, commands, keys
 
 The agent reads the same files from its JavaScript tool as `docs.main`, `docs.config` and `docs.cli`, so you can just ask it to configure Tuse.
 

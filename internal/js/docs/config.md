@@ -21,33 +21,40 @@ Prompt snippets inserted by typing `#NAME` in the input. Same keys as systems: `
 
 ## [code]
 - `max_output` (int, default 4096): bytes of script output returned to the model.
-- `timeout` (int, default 30): seconds per script; also the timeout of every hook.
+- `timeout` (int, default 30): seconds per script, paused while `ask` waits for the user; also the timeout of every hook.
 
 ## [ui]
 - `accent` (string): color name or `#rrggbb`.
 - `diff_lines` (int, default 8): max diff lines shown per write or edits.
 
 ## [hooks.NAME]
-Shell commands run in the background with bash in the working directory. A non-zero exit is shown as an error in the transcript; the model never sees hook output. Hooks run in config order.
-- `on` (string): event, one of `start`, `end`, `agent`, `user`.
+Shell commands run in the background with bash in the working directory. A non-zero exit is shown as an error in the transcript; the model never sees hook output. Hooks run in config order and never block the agent.
+- `on` (string): event, one of `start`, `end`, `agent`, `user`, `rename`, `model_change`, `code`.
 - `run` (string): bash command.
 
 Events:
-- `start`: a session begins. Reason `run` (Tuse launched), `new` (/new) or `resume` (/resume).
+- `start`: a session begins. Reason `run` (Tuse launched), `new` (/new) or `resume` (/resume or `tuse -c`).
 - `end`: a session ends. Reason `new` (/new), `resume` (/resume switched away) or `quit` (/quit).
 - `agent`: the agent gave its final answer to a prompt. Not fired on errors or stops.
 - `user`: the user sent a message, including while the agent is running. Not fired for finished background tasks.
+- `rename`: the session was renamed with /rename.
+- `model_change`: the model or effort changed with /models or /efforts.
+- `code`: a code tool call finished.
 
 Environment variables:
 - `TUSE_EVENT`: start, end, agent or user.
 - `TUSE_REASON`: reason of start and end, empty otherwise.
 - `TUSE_HOOK_NAME`: NAME of the hook.
 - `TUSE_SESSION_ID`: session id; empty until the first message of a new session is saved.
-- `TUSE_SESSION_NAME`: first user message on one line, up to 120 characters; empty for a new session.
+- `TUSE_SESSION_NAME`: the /rename name, otherwise the first user message on one line, up to 120 characters; empty for a new session.
 - `TUSE_SESSION_MODEL`: `provider/model`.
 - `TUSE_SESSION_EFFORT`: low, medium or high.
 - `TUSE_AGENT_MESSAGE`: final answer text, only for agent.
 - `TUSE_USER_MESSAGE`: message with @files and #completes expanded, only for user.
+- `TUSE_OLD_NAME`: previous session name, only for rename.
+- `TUSE_CODE`: the script, only for code.
+- `TUSE_OUTPUT`: the script output returned to the model, only for code.
+- `TUSE_FILES`: files written, edited, appended or removed by the script, one per line, only for code.
 
 ## Example
 ```toml

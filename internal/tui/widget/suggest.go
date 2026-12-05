@@ -51,11 +51,12 @@ func (s *Suggest) Draw(c term.Canvas, r term.Rect, theme term.Theme) {
 		if first+i == s.Selected {
 			style, hint = theme.Accent, theme.Accent
 		}
-		label := term.OneRow(it.Label, r.W)
-		x := c.Put(r.X, r.Y+i, label, style)
-		if it.Hint != "" && x+len(hintGap) < r.X+r.W {
-			c.Put(x, r.Y+i, term.OneRow(hintGap+it.Hint, r.X+r.W-x), hint)
+		tail := ""
+		if it.Hint != "" {
+			tail = hintGap + it.Hint
 		}
+		x := c.Put(r.X, r.Y+i, term.OneRow(it.Label, max(1, r.W-term.Width(tail))), style)
+		c.Put(x, r.Y+i, term.OneRow(tail, max(0, r.X+r.W-x)), hint)
 	}
 }
 

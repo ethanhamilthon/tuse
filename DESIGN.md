@@ -20,6 +20,7 @@ internal/js             goja VM, bindings, code tool, docs
 internal/agent          agent loop
 internal/store          SQLite: sessions, models cache, input history
 internal/hooks          async hook runner
+internal/shell          bash runner shared by js and hooks
 internal/cli            flags, wiring, headless mode
 internal/tui/term       tcell wrapper: Canvas, Rect, Theme, stderr guard
 internal/tui/widget     Widget interface and base widgets
@@ -30,6 +31,8 @@ internal/tui/app        root state, layout, commands, keys, event loop
 ## Dependencies
 ```
 cli -> config, store, hooks, api, js, agent, tui/app
+hooks, js -> shell
+tui/app -> config (reload, snippets)
 tui/app -> tui/transcript -> tui/widget -> tui/term
 everything -> entities; entities -> nothing
 ```

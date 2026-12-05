@@ -2,14 +2,22 @@
 
 ## Flags
 - `tuse`: start in the current directory.
+- `-c`, `--continue`: continue the last session of the current directory.
+- `-p prompt`: run one prompt without the TUI, print the answer to stdout and operations to stderr, then exit. `-p -` reads the prompt from stdin. `ask` is unavailable.
+- `--export path`: with `-p`, write the session as markdown when done.
 - `--config path`: config file (default `./tuse.toml`, then `~/.config/tuse.toml`).
-- `--db path`: SQLite database for sessions and the models cache (default `~/.tuse/main.db`).
+- `--db path`: SQLite database for sessions and the models cache (default `~/.tuse/tuse.db`).
 
 ## Commands
-- `/models`: pick `provider/model`. The cached list shows instantly and refreshes in the background.
-- `/efforts`: pick low, medium or high.
-- `/resume`: continue a session of the current directory, newest first.
+Every command takes its argument inline; suggestions appear as you type. `Tab` completes, `Enter` picks the highlighted suggestion or runs the command.
+- `/models provider/model`: switch the model. The cached list shows instantly and refreshes in the background.
+- `/efforts low|medium|high`: switch the reasoning effort.
+- `/resume session name`: continue a session of the current directory, newest first.
 - `/new`: start a fresh session; the old one stays saved.
+- `/rename name`: rename the session.
+- `/reload`: reload the config and reset the JavaScript VM.
+- `/export [path]`: write the session as markdown (default `./tuse-<id>.md`): system prompt, tools, messages, reasoning, tool code and output.
+- `/copy`: copy the last answer as markdown.
 - `/stop` or `Esc`: stop the running agent.
 - `/quit`: exit. `Ctrl+C` does nothing.
 
@@ -17,11 +25,13 @@ Model and effort are stored per session. On start Tuse uses the model of the las
 
 ## Input
 - `Enter` sends, `Shift+Enter` or `Ctrl+J` inserts a newline, arrows move the cursor, `PgUp`/`PgDn` and the mouse wheel scroll.
+- `↑`/`↓` on an empty input cycle through the prompts of the session.
 - Messages typed while the agent runs are sent to it at the next turn boundary.
-- In pickers type to filter (case-insensitive substring), `Backspace` edits the filter, `Enter` picks, `Esc` cancels.
-- `@` picks a file or directory: `Tab` completes, `Enter` inserts. Relative, `~/` and absolute paths work, .gitignore is not applied. Files are sent as `<file path="/abs/path">content</file>`, directories as a listing.
+- `@` suggests files and directories: `Tab` completes, `Enter` inserts. Relative, `~/` and absolute paths work, .gitignore is not applied. Files are sent as `<file path="/abs/path">content</file>`, directories as a listing.
 - `#NAME` inserts the `[completes.NAME]` snippet.
 - `Ctrl+V` pastes a clipboard image as an `Image 01` token (osascript on macOS, wl-paste or xclip on Linux).
+- `Ctrl+O` expands or collapses reasoning, diffs and task output.
+- When the agent asks a question, its options are suggested; type your own answer if it allows one.
 
 ## Transcript
-Scripts are shown as operations: `[read] file 1-200`, `[grep] pattern dir`, `[bash] cmd · cwd`, `[spawn] cmd`, `[edits] file +1/-1` with a numbered diff.
+Scripts are shown as operations: `[read] file · 1-200`, `[grep] pattern dir`, `[bash] cmd · cwd`, `[spawn] cmd`, `[edits] file +1/-1` with a numbered diff, `[ask] question · answer`.

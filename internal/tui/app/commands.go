@@ -137,6 +137,9 @@ func (a *App) resume(arg string) error {
 	if err != nil || !ok {
 		return errors.Join(err, errNoSession)
 	}
+	if current := a.Agent.Brief(); s.Model.IsZero() {
+		s.Model, s.Effort = current.Model, current.Effort
+	}
 	a.Agent.Close(entities.ReasonResume)
 	a.open(s, entities.ReasonResume)
 	a.transcript.Info(resumedText)

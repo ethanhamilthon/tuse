@@ -7,12 +7,15 @@ Tuse takes a third approach: a lightweight agent you can adapt to your workflow 
 ## Quickstart
 
 1. Choose a provider. If you want to use an existing Codex, Claude, or Kimi subscription, start EasyCliProxyAPI (desktop) or CLIProxyAPI (CLI). If you already have an API endpoint, use it directly.
-2. Install Tuse from the repository root on macOS or Linux (arm64 or amd64). You'll need Go 1.27 or later:
+2. Install the latest GitHub release on macOS or Linux (arm64 or amd64). No Go toolchain is required. Replace `OWNER/REPO` with the GitHub repository name:
 
    ```sh
-   mkdir -p ~/.local/bin
-   CGO_ENABLED=0 go build -o ~/.local/bin/tuse .
+   repo=OWNER/REPO
+   curl -fsSLo install.sh "https://github.com/$repo/releases/latest/download/install.sh"
+   sh install.sh "$repo"
    ```
+
+   To install a specific release, pass its tag as the second argument (for example, `sh install.sh "$repo" v1.0.0`). The installer verifies the binary’s SHA-256 checksum before replacing `~/.local/bin/tuse`. Set `TUSE_INSTALL_DIR` to choose another directory.
 
 3. Create `~/.config/tuse.toml` and add your provider. This example uses a local proxy with the OpenAI Responses API. Adjust the endpoint and protocol for your provider, and set `TUSE_API_KEY` in your environment.
 
@@ -27,7 +30,7 @@ Tuse takes a third approach: a lightweight agent you can adapt to your workflow 
 
 ## Run locally
 
-To try Tuse without installing it, configure a provider as above and run this from the repository root:
+With Go 1.27 or later installed, configure a provider as above and run this from the repository root:
 
 ```sh
 CGO_ENABLED=0 go run .
@@ -46,6 +49,10 @@ The agent can read these same files through its JavaScript tool as `docs.main`, 
 ## Contributing
 
 For bug reports, include the command you ran, what you expected, and what happened. Remove API keys from any config or logs you share. For a code change, keep the pull request focused and run `task check` from the repository root before submitting it. If your Taskfile runner is named `go-task` or `t`, use that name instead.
+
+## Publishing a release
+
+Push a version tag (for example, `git tag v1.0.0 && git push origin v1.0.0`). GitHub Actions builds all four platform binaries and publishes them with their checksums and `install.sh` in a GitHub release.
 
 ## License
 

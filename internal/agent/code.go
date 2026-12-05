@@ -45,6 +45,7 @@ func runJS(ctx context.Context, code string, cfg entities.CodeParams, bg Backgro
 		jsVM = goja.New()
 		jsVM.SetMaxCallStackSize(10000)
 		jsVM.SetFieldNameMapper(goja.TagFieldNameMapper("json", true))
+		bindDocs(jsVM)
 	}
 	runCtx, cancel := context.WithTimeoutCause(ctx, time.Duration(cfg.Timeout)*time.Second, fmt.Errorf("script timed out after %ds", cfg.Timeout))
 	defer cancel()

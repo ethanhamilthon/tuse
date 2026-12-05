@@ -9,6 +9,7 @@ Top-level functions, all blocking; failures throw an Error you can catch:
 - grep(pattern, dir?) -> string[]: "path:line: text" matches of a Go regexp
 - sh(command, {cwd?, spawn?}?) -> {exit, out, err, ms}: run bash in cwd (default "."); never throws, check exit
   with spawn: true returns immediately; the result arrives later as a user message starting with "[task]"
+- docs.main, docs.config, docs.cli: read-only strings about Tuse itself, its config and its CLI; read them when asked about Tuse
 - console.log(...values): print strings as is, everything else as JSON
 Work with files only through read, write, edits, append, remove, list and grep; use sh for files only when these cannot do the job.
 It is a REPL: var and globalThis values persist between calls while Tuse runs; const, let and function declarations are local to one call.

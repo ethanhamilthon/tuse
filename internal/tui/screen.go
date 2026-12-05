@@ -8,7 +8,6 @@ import (
 
 	"github.com/clipperhouse/displaywidth"
 	"github.com/gdamore/tcell/v3"
-	"github.com/gdamore/tcell/v3/color"
 	"tusev3/internal/entities"
 )
 
@@ -91,7 +90,6 @@ func (a *app) draw() {
 	s := a.s
 	w, h := s.Size()
 	s.Clear()
-	border := tcell.StyleDefault.Foreground(color.GetColor("#505050"))
 	left, style := a.cwd, dim
 	if a.busy {
 		d := time.Since(a.start)

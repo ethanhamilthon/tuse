@@ -26,8 +26,8 @@ const (
 var (
 	panelBG = color.GetColor("#121212")
 	panel   = tcell.StyleDefault.Background(panelBG)
-	dim     = tcell.StyleDefault.Foreground(color.Gray)
-	border  = tcell.StyleDefault.Foreground(color.GetColor("#505050"))
+	dim     = tcell.StyleDefault.Foreground(color.GetColor("#7C7C7C"))
+	border  = tcell.StyleDefault.Foreground(color.GetColor("#3A3A3A"))
 	spinner = []string{"·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"}
 )
 

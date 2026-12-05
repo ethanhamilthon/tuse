@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	removed = tcell.StyleDefault.Foreground(color.GetColor("#E06C75"))
-	added   = tcell.StyleDefault.Foreground(color.GetColor("#98C379"))
+	removed = tcell.StyleDefault.Foreground(color.GetColor("#C4878A"))
+	added   = tcell.StyleDefault.Foreground(color.GetColor("#93B08E"))
 	args    = tcell.StyleDefault.Foreground(color.GetColor("#6E6E6E"))
 )
 

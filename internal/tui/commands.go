@@ -3,7 +3,6 @@ package tui
 import (
 	"github.com/clipperhouse/displaywidth"
 	"github.com/gdamore/tcell/v3"
-	"github.com/gdamore/tcell/v3/color"
 	"maps"
 	"slices"
 	"strings"
@@ -58,7 +57,7 @@ func (a *app) drawCommands(w, bottom int) int {
 		label, style := "  "+name, tcell.StyleDefault
 		if first+i == a.selected {
 			label = "> " + name
-			style = style.Background(a.accent.GetForeground()).Foreground(color.Black)
+			style = style.Background(a.accent.GetForeground()).Foreground(panelBG)
 		}
 		label += strings.Repeat(" ", max(0, w-displaywidth.String(label)))
 		a.s.PutStrStyled(chatPadding, y+i, label, style)

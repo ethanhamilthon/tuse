@@ -1,5 +1,5 @@
 # Project Rules (Tuse, ~/projects/tusev3_2)
-Read about the project in README.md and the architecture in DESIGN.md
+Read about the project in README.md
 
 Rules:
 - Keep under 300 LOC per file

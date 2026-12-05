@@ -9,15 +9,22 @@ import (
 func (t *Transcript) lines(width int, theme term.Theme) []term.Line {
 	o := options{theme: theme, expanded: t.Expanded, diffLines: t.DiffLines, now: time.Now()}
 	var out []term.Line
+	previousCall := false
 	for _, b := range t.blocks {
 		rows := t.render(b, width, o)
 		if len(rows) == 0 {
 			continue
 		}
-		if len(out) > 0 {
+		call := false
+		switch b.(type) {
+		case *toolBlock, *taskBlock:
+			call = true
+		}
+		if len(out) > 0 && !(previousCall && call) {
 			out = append(out, term.Line{})
 		}
 		out = append(out, rows...)
+		previousCall = call
 	}
 	return out
 }

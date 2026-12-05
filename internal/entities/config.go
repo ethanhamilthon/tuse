@@ -3,6 +3,7 @@ package entities
 import "time"
 
 type Snippet struct {
+	Mode []string
 	Text string
 	File string
 }

@@ -36,8 +36,9 @@ type file struct {
 		Timeout   int
 	}
 	Hooks map[string]struct {
-		On  string
-		Run string
+		On   string
+		Run  string
+		Mode []string
 	}
 }
 
@@ -55,11 +56,39 @@ func Find(path string) string {
 	return filepath.Join(home, globalDir, FileName)
 }
 
-func Load(path string) (entities.Config, error) {
+const (
+	TUI      = "tui"
+	Headless = "headless"
+)
+
+func enabled(modes []string, mode string, defaultOn bool) (bool, error) {
+	if modes == nil {
+		return defaultOn, nil
+	}
+	for _, m := range modes {
+		if m != TUI && m != Headless {
+			return false, fmt.Errorf("unknown mode %q", m)
+		}
+	}
+	return slices.Contains(modes, mode), nil
+}
+
+func Load(path, mode string) (entities.Config, error) {
 	var f file
 	meta, err := toml.DecodeFile(path, &f)
 	if err != nil {
 		return entities.Config{}, err
+	}
+	for table, snippets := range map[string]map[string]entities.Snippet{"systems": f.Systems, "completes": f.Completes} {
+		for name, s := range snippets {
+			ok, err := enabled(s.Mode, mode, true)
+			if err != nil {
+				return entities.Config{}, fmt.Errorf("%s.%s: %w", table, name, err)
+			}
+			if !ok {
+				delete(snippets, name)
+			}
+		}
 	}
 	dir := filepath.Dir(path)
 	system, err := f.system(dir)
@@ -73,7 +102,7 @@ func Load(path string) (entities.Config, error) {
 	if err != nil {
 		return entities.Config{}, err
 	}
-	hooks, err := f.hooks(meta)
+	hooks, err := f.hooks(meta, mode)
 	if err != nil {
 		return entities.Config{}, err
 	}
@@ -113,10 +142,17 @@ func (f *file) providers(meta toml.MetaData) ([]entities.Provider, error) {
 	return out, nil
 }
 
-func (f *file) hooks(meta toml.MetaData) ([]entities.Hook, error) {
+func (f *file) hooks(meta toml.MetaData, mode string) ([]entities.Hook, error) {
 	var out []entities.Hook
 	for _, name := range ordered(meta, "hooks") {
 		h := f.Hooks[name]
+		ok, err := enabled(h.Mode, mode, mode == TUI)
+		if err != nil {
+			return nil, fmt.Errorf("hook %q: %w", name, err)
+		}
+		if !ok {
+			continue
+		}
 		on := entities.HookEvent(h.On)
 		if !slices.Contains(entities.HookEvents, on) {
 			return nil, fmt.Errorf("hook %q: unknown event %q", name, h.On)

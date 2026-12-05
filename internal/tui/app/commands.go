@@ -169,7 +169,7 @@ func (a *App) rename(name string) error {
 }
 
 func (a *App) reload(string) error {
-	cfg, err := config.Load(a.ConfigPath)
+	cfg, err := config.Load(a.ConfigPath, config.TUI)
 	if err != nil {
 		return err
 	}

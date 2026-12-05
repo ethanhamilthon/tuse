@@ -14,6 +14,7 @@ import (
 )
 
 const schema = `
+PRAGMA busy_timeout=5000;
 PRAGMA journal_mode=WAL;
 PRAGMA synchronous=NORMAL;
 CREATE TABLE IF NOT EXISTS sessions (
@@ -25,6 +26,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 	updated INTEGER NOT NULL,
 	data BLOB NOT NULL
 );
+CREATE TABLE IF NOT EXISTS messages (
+ id INTEGER PRIMARY KEY,
+ session_id INTEGER NOT NULL,
+ text TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_session ON messages(session_id);
 CREATE TABLE IF NOT EXISTS models (
 	provider TEXT NOT NULL,
 	model TEXT NOT NULL,
@@ -53,6 +60,7 @@ func Open(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	db.SetMaxOpenConns(1)
 	if _, err := db.Exec(schema); err != nil {
 		db.Close()
 		return nil, err
@@ -70,7 +78,7 @@ func (s *Store) Save(session *entities.Session) error {
 	session.Updated = time.Now()
 	args := []any{session.Cwd, session.Title(), session.Model.String(), string(session.Effort), session.Updated.UnixMilli(), data}
 	if session.ID != 0 {
-		_, err = s.db.Exec(`UPDATE sessions SET cwd=?, name=?, model=?, effort=?, updated=?, data=? WHERE id=?`, append(args, session.ID)...)
+		_, err = s.db.Exec(`UPDATE sessions SET cwd=?, name=CASE WHEN name='' THEN ? ELSE name END, model=?, effort=?, updated=?, data=? WHERE id=?`, append(args, session.ID)...)
 		return err
 	}
 	result, err := s.db.Exec(`INSERT INTO sessions(cwd, name, model, effort, updated, data) VALUES (?,?,?,?,?,?)`, args...)

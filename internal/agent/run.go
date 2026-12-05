@@ -12,17 +12,20 @@ import (
 )
 
 func (a *Agent) Send(m entities.Message) {
-	m.Role = entities.RoleUser
+	a.send([]entities.Message{m})
+}
+
+func (a *Agent) send(msgs []entities.Message) {
+	for i := range msgs {
+		msgs[i].Role = entities.RoleUser
+	}
 	a.mu.Lock()
-	msgs := []entities.Message{m}
 	if a.resetNotice {
 		msgs = append([]entities.Message{entities.NoticeMessage(entities.VMResetText)}, msgs...)
 		a.resetNotice = false
 	}
 	a.mu.Unlock()
-	for _, msg := range msgs {
-		a.sink(entities.UserSent{Message: msg})
-	}
+	a.reportInbox(msgs)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.running {
@@ -52,6 +55,10 @@ func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 	start := time.Now()
 	var total entities.Usage
 	a.append(first...)
+	if msgs := a.inbox(); len(msgs) > 0 {
+		a.reportInbox(msgs)
+		a.append(msgs...)
+	}
 	for {
 		req, client, err := a.request()
 		if err != nil {
@@ -65,6 +72,11 @@ func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 		}
 		if len(msg.Calls) > 0 {
 			a.runCalls(ctx, msg.Calls)
+		}
+		if ctx.Err() == nil {
+			if msgs := a.inbox(); len(msgs) > 0 {
+				a.send(msgs)
+			}
 		}
 		queued, done := a.next(len(msg.Calls) > 0)
 		if done {

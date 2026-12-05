@@ -21,6 +21,7 @@ type Agent interface {
 	Send(entities.Message)
 	Stop()
 	Busy() bool
+	PollIdle()
 	Session() entities.Session
 	Brief() entities.Session
 	Config() entities.Config
@@ -128,6 +129,8 @@ func (a *App) drain() {
 func (a *App) loop() {
 	ticker := time.NewTicker(frameTime)
 	defer ticker.Stop()
+	inbox := time.NewTicker(200 * time.Millisecond)
+	defer inbox.Stop()
 	a.draw()
 	for !a.quit {
 		select {
@@ -135,6 +138,9 @@ func (a *App) loop() {
 			a.handle(ev)
 		case <-a.wake:
 			a.drain()
+		case <-inbox.C:
+			a.Agent.PollIdle()
+			continue
 		case <-ticker.C:
 			if !a.busy {
 				continue

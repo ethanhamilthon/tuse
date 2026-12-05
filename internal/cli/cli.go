@@ -56,12 +56,19 @@ type sinkVar struct{ out entities.Sink }
 func (s *sinkVar) emit(ev entities.Event) { s.out(ev) }
 
 func Run(args []string) error {
+	if len(args) > 0 && (args[0] == cmdSend || args[0] == cmdRename) {
+		return sessionCommand(args)
+	}
 	o, err := parse(args)
 	if err != nil {
 		return err
 	}
 	cfgPath := config.Find(o.config)
-	cfg, err := config.Load(cfgPath)
+	mode := config.TUI
+	if o.prompt != "" {
+		mode = config.Headless
+	}
+	cfg, err := config.Load(cfgPath, mode)
 	if err != nil {
 		return err
 	}

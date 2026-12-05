@@ -2,6 +2,8 @@
 
 Tuse reads `./tuse.toml`, falling back to `~/.config/tuse.toml`; `tuse --config path` picks another file. Relative `file` paths are resolved against the config directory.
 
+Entries in `[systems.NAME]`, `[completes.NAME]` and `[hooks.NAME]` accept a `mode` array. Use `["tui"]`, `["headless"]` or `["tui", "headless"]`. If omitted, hooks run only in the TUI; systems and completes are loaded in both modes.
+
 ## [settings]
 - `load_project` (bool, default true): append `./AGENTS.md` from the working directory to the system prompt.
 

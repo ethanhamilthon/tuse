@@ -24,6 +24,8 @@ type Tool interface {
 
 type Saver interface {
 	Save(*entities.Session) error
+	Rename(int64, string) error
+	Inbox(int64) (string, []string, error)
 }
 
 var (
@@ -126,8 +128,14 @@ func (a *Agent) SetModel(model entities.ModelRef, effort entities.Effort) {
 func (a *Agent) Rename(name string) {
 	a.mu.Lock()
 	old := a.session.Title()
+	if a.session.ID != 0 {
+		if err := a.saver.Rename(a.session.ID, name); err != nil {
+			a.mu.Unlock()
+			a.sink(entities.Failed{Err: err})
+			return
+		}
+	}
 	a.session.Name = name
-	a.save()
 	a.mu.Unlock()
 	a.sink(entities.Renamed{Old: old})
 }

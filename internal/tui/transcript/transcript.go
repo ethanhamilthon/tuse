@@ -3,6 +3,7 @@ package transcript
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"tusev3/internal/entities"
@@ -131,8 +132,8 @@ func (t *Transcript) user(m entities.Message) {
 }
 
 func (t *Transcript) answered(stats *entities.Stats) {
-	for i := len(t.blocks) - 1; i >= 0; i-- {
-		if b, ok := t.blocks[i].(*textBlock); ok && b.kind == kindAgent {
+	for _, v := range slices.Backward(t.blocks) {
+		if b, ok := v.(*textBlock); ok && b.kind == kindAgent {
 			b.stats = stats
 			t.touch(b)
 			return

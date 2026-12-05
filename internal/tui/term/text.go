@@ -113,7 +113,7 @@ func WrapSpans(spans []Span, width int) []Line {
 
 func WrapText(text string, width int, style tcell.Style) []Line {
 	var out []Line
-	for _, logical := range strings.Split(Detab(text), "\n") {
+	for logical := range strings.SplitSeq(Detab(text), "\n") {
 		out = append(out, WrapSpans([]Span{{logical, style}}, width)...)
 	}
 	return out

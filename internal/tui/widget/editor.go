@@ -131,7 +131,7 @@ func (e *Editor) step(delta int) int { return e.snap(min(len(e.input), max(0, e.
 func (e *Editor) layout(width int) (rows []row, cur, col int) {
 	width = max(1, width)
 	base := 0
-	for _, logical := range strings.Split(string(e.input), "\n") {
+	for logical := range strings.SplitSeq(string(e.input), "\n") {
 		prev := 0
 		for _, r := range term.Wrap(logical, width) {
 			base += utf8.RuneCountInString(logical[prev:r.Start])

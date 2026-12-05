@@ -3,9 +3,12 @@ package tui
 import (
 	"context"
 	"maps"
+	"os"
+	"os/signal"
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -83,6 +86,7 @@ func Run(cfg entities.Config) error {
 		return err
 	}
 	defer restore()
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	s.SetCursorStyle(tcell.CursorStyleSteadyBar)
 	s.EnableMouse(tcell.MouseButtonEvents)
 	s.EnablePaste()

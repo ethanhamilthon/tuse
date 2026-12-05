@@ -48,7 +48,7 @@ func (a *Agent) Configure(params entities.ApiRequestParams) {
 func (a *Agent) Run(ctx context.Context, prompt entities.Message, steering func() entities.Message) (total entities.Usage, err error) {
 	start := time.Now()
 	prompt.Role = entities.RoleUser
-	a.history = append(a.history, prompt)
+	a.history = append(repair(a.history), prompt)
 	a.out.Checkpoint(a.history)
 	for {
 		called, u, err := api.Turn(ctx, &a.history, a.params, a.out, func(c entities.ToolCall, received int, final bool) {
@@ -86,6 +86,11 @@ func (a *Agent) runCalls(ctx context.Context, calls []entities.ToolCall) {
 		wg.Go(func() {
 			result := toolResult{Text: fmt.Sprintf("unknown tool %q", c.Name)}
 			var ops []string
+			defer func() {
+				if r := recover(); r != nil {
+					results[i] = entities.Message{Role: entities.RoleTool, Text: fmt.Sprintf("tool panicked: %v", r), CallID: c.ID, Ops: ops}
+				}
+			}()
 			if t, ok := a.tools[c.Name]; ok {
 				result = t.Run(ctx, c.Args, func(op string) {
 					ops = append(ops, op)
@@ -106,4 +111,4 @@ func (a *Agent) runCalls(ctx context.Context, calls []entities.ToolCall) {
 
 func (a *Agent) History() []entities.Message { return a.history }
 
-func (a *Agent) Restore(history []entities.Message) { a.history = history }
+func (a *Agent) Restore(history []entities.Message) { a.history = repair(history) }

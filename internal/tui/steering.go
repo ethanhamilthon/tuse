@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -52,9 +53,15 @@ func (a *app) run(prompt entities.Message) {
 	a.cancel = cancel
 	stop := make(chan struct{})
 	a.wg.Go(func() {
-		_, err := a.agent.Run(ctx, prompt, a.steering)
-		close(stop)
-		a.post(done{err, ctx.Err() != nil})
+		var err error
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("agent panicked: %v", r)
+			}
+			close(stop)
+			a.post(done{err, ctx.Err() != nil})
+		}()
+		_, err = a.agent.Run(ctx, prompt, a.steering)
 	})
 	a.wg.Go(func() { a.tick(stop) })
 }

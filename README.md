@@ -10,7 +10,7 @@ Tuse - третий вариант. Single TOML config, no bloat, no plugins, an
 0. Если ты хочешь использовать свои подписки (Codex, Claude, Kimi), скачай EasyCliProxyAPI (десктоп) или CliproxyAPI CLI. Скажешь спасибо потом.
 1. Установи Tuse через этот скрипт (MacOS/Linux arm64/amd64):
 
-2. Добавь свой провайдер в `~/.tuse/tuse.toml`
+2. Добавь свой провайдер в `~/.config/tuse.toml`
 ```toml
 [providers.main]
 base = ""
@@ -23,7 +23,7 @@ models = ["gpt-5.1"]
 
 ## Конфиг
 
-Tuse reads `./tuse.toml` by default; use `tuse --config path/to/tuse.toml` to pick another file. Relative `file` paths in `[systems]` and `[completes]` are resolved against the config directory.
+Tuse reads `./tuse.toml` by default, falling back to `~/.config/tuse.toml`; use `tuse --config path/to/tuse.toml` to pick another file. Relative `file` paths in `[systems]` and `[completes]` are resolved against the config directory.
 
 `./AGENTS.md` from the working directory is appended to the system prompt. Disable it with:
 

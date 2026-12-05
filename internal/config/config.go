@@ -39,6 +39,20 @@ type file struct {
 	}
 }
 
+func Find(path string) string {
+	if path != "" {
+		return path
+	}
+	if _, err := os.Stat("tuse.toml"); err == nil {
+		return "tuse.toml"
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "tuse.toml"
+	}
+	return filepath.Join(home, ".config", "tuse.toml")
+}
+
 func Load(path string) (entities.Config, error) {
 	var f file
 	meta, err := toml.DecodeFile(path, &f)

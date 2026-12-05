@@ -9,9 +9,9 @@ import (
 )
 
 func main() {
-	path := flag.String("config", "tuse.toml", "path to the config file")
+	path := flag.String("config", "", "path to the config file (default ./tuse.toml, then ~/.config/tuse.toml)")
 	flag.Parse()
-	cfg, err := config.Load(*path)
+	cfg, err := config.Load(config.Find(*path))
 	if err != nil {
 		log.Fatal(err)
 	}

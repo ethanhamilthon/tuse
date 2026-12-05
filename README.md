@@ -1,31 +1,52 @@
-# just enter `tuse` in your terminal
+# Tuse — Unbloated AI Harness
 
-Когда ты выбераешь себе кодинг агента, есть 2 варианта: bloated ones (claude code, omp, hermes) or super configurable ones (pi, dsh, opencode). Второе звучит круто, пока ты твои конфиги не превратиться на еще одну кодовую базу которого надо поддерживать.
+AI agents tend to come in two flavors. Some, like Hermes, Omp, Claude Code, and OpenCode, come with more than you need. Others, like Pi and DSH, leave you to assemble your own agent. You either work by someone else's rules or maintain a codebase of your own.
 
-Tuse - третий вариант. Single TOML config, no bloat, no plugins, any provider, any model, 0 system prompt.
-Написан на Go, супер быстрый и легкий. Имеет все что нужно для кодинга и легко можно настроит под проект.
+Tuse takes a third approach: a lightweight agent you can adapt to your workflow with a single TOML file. There's no built-in system prompt. Add your own instructions when you need them, or keep project-specific guidance in `AGENTS.md`.
 
 ## Quickstart
 
-0. Если ты хочешь использовать свои подписки (Codex, Claude, Kimi), скачай EasyCliProxyAPI (десктоп) или CliproxyAPI CLI. Скажешь спасибо потом.
-1. Установи Tuse через этот скрипт (MacOS/Linux arm64/amd64):
+1. Choose a provider. If you want to use an existing Codex, Claude, or Kimi subscription, start EasyCliProxyAPI (desktop) or CLIProxyAPI (CLI). If you already have an API endpoint, use it directly.
+2. Install Tuse from the repository root on macOS or Linux (arm64 or amd64). You'll need Go 1.27 or later:
 
-2. Добавь свой провайдер в `~/.config/tuse.toml`
-```toml
-[providers.main]
-base = ""
-key = ""
-proto = "responses"
+   ```sh
+   mkdir -p ~/.local/bin
+   CGO_ENABLED=0 go build -o ~/.local/bin/tuse .
+   ```
+
+3. Create `~/.config/tuse.toml` and add your provider. This example uses a local proxy with the OpenAI Responses API. Adjust the endpoint and protocol for your provider, and set `TUSE_API_KEY` in your environment.
+
+   ```toml
+   [providers.main]
+   base = "http://127.0.0.1:8317/v1"
+   key = "$TUSE_API_KEY"
+   proto = "responses"
+   ```
+
+4. From your project directory, run `~/.local/bin/tuse` and enter your first prompt. If `~/.local/bin` is on your `PATH`, just run `tuse`.
+
+## Run locally
+
+To try Tuse without installing it, configure a provider as above and run this from the repository root:
+
+```sh
+CGO_ENABLED=0 go run .
 ```
 
-3. Запускай `tuse` в терминале и начни промптить свои идеи
+Tuse reads `./tuse.toml` first and falls back to `~/.config/tuse.toml`. Use a local config to try changes without editing your global settings.
 
 ## Docs
 
 - [Tuse overview](internal/js/docs/main.md)
-- [Config reference](internal/js/docs/config.md): every option of `tuse.toml`, including hooks and their `TUSE_*` variables
-- [CLI and TUI](internal/js/docs/cli.md): flags, commands, keys
+- [Config reference](internal/js/docs/config.md): settings, providers, hooks, and their `TUSE_*` variables
+- [CLI and TUI](internal/js/docs/cli.md): flags, commands, and keyboard shortcuts
 
-The agent reads the same files from its JavaScript tool as `docs.main`, `docs.config` and `docs.cli`, so you can just ask it to configure Tuse.
+The agent can read these same files through its JavaScript tool as `docs.main`, `docs.config`, and `docs.cli`, so you can ask it to help configure Tuse.
 
-Build without a C compiler: `CGO_ENABLED=0 go build`.
+## Contributing
+
+For bug reports, include the command you ran, what you expected, and what happened. Remove API keys from any config or logs you share. For a code change, keep the pull request focused and run `task check` from the repository root before submitting it. If your Taskfile runner is named `go-task` or `t`, use that name instead.
+
+## License
+
+This repository does not currently specify a license. Contact the maintainers for permission before reusing or redistributing the code.

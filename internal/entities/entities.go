@@ -53,9 +53,11 @@ const (
 )
 
 type Provider struct {
-	Base  string
-	Key   string
-	Proto Proto
+	Name   string
+	Base   string
+	Key    string
+	Proto  Proto
+	Models []string
 }
 
 type ApiRequestParams struct {
@@ -76,9 +78,10 @@ type CodeParams struct {
 }
 
 type Config struct {
-	API  ApiRequestParams
-	UI   UIParams
-	Code CodeParams
+	System    string
+	Providers []Provider
+	UI        UIParams
+	Code      CodeParams
 }
 
 type UIParams struct {

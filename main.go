@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"log"
 
 	"tusev3/internal/config"
@@ -8,7 +9,9 @@ import (
 )
 
 func main() {
-	cfg, err := config.Load("tuse.toml")
+	path := flag.String("config", "tuse.toml", "path to the config file")
+	flag.Parse()
+	cfg, err := config.Load(*path)
 	if err != nil {
 		log.Fatal(err)
 	}

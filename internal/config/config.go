@@ -2,9 +2,11 @@ package config
 
 import (
 	"cmp"
-	"fmt"
+	"errors"
+	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -13,21 +15,19 @@ import (
 	"tusev3/internal/entities"
 )
 
+const projectFile = "AGENTS.md"
+
 type file struct {
-	Default struct {
-		Model    string
-		Effort   string
-		Provider string
+	Settings struct {
+		LoadProject *bool `toml:"load_project"`
 	}
 	Providers map[string]struct {
-		Base  string
-		Key   string
-		Proto string
+		Base   string
+		Key    string
+		Proto  string
+		Models []string
 	}
-	Systems map[string]struct {
-		Text string
-		File string
-	}
+	Systems   map[string]entities.Complete
 	Completes map[string]entities.Complete
 	UI        struct {
 		Accent string
@@ -40,46 +40,80 @@ type file struct {
 
 func Load(path string) (entities.Config, error) {
 	var f file
-	if _, err := toml.DecodeFile(path, &f); err != nil {
-		return entities.Config{}, err
-	}
-	p, ok := f.Providers[f.Default.Provider]
-	if !ok {
-		return entities.Config{}, fmt.Errorf("provider %q not found", f.Default.Provider)
-	}
-	system, err := f.system()
+	meta, err := toml.DecodeFile(path, &f)
 	if err != nil {
 		return entities.Config{}, err
 	}
-	code := entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)}
-	api := entities.ApiRequestParams{
-		System: system,
-		Model:  f.Default.Model,
-		Effort: f.Default.Effort,
-		Provider: entities.Provider{
-			Base:  p.Base,
-			Key:   expandEnv(p.Key),
-			Proto: entities.Proto(p.Proto),
-		},
+	dir := filepath.Dir(path)
+	system, err := f.system(dir)
+	if err != nil {
+		return entities.Config{}, err
 	}
-	ui := entities.UIParams{Accent: f.UI.Accent, Completes: f.Completes}
-	return entities.Config{API: api, UI: ui, Code: code}, nil
+	for name, c := range f.Completes {
+		f.Completes[name] = resolve(dir, c)
+	}
+	providers := f.providers(meta)
+	if !slices.ContainsFunc(providers, func(p entities.Provider) bool { return len(p.Models) > 0 }) {
+		return entities.Config{}, errors.New("no models configured in providers")
+	}
+	return entities.Config{
+		System:    system,
+		Providers: providers,
+		UI:        entities.UIParams{Accent: f.UI.Accent, Completes: f.Completes},
+		Code:      entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)},
+	}, nil
 }
 
-func (f *file) system() (string, error) {
+func (f *file) providers(meta toml.MetaData) []entities.Provider {
+	var out []entities.Provider
+	for _, key := range meta.Keys() {
+		if len(key) != 2 || key[0] != "providers" {
+			continue
+		}
+		p := f.Providers[key[1]]
+		out = append(out, entities.Provider{
+			Name:   key[1],
+			Base:   p.Base,
+			Key:    expandEnv(p.Key),
+			Proto:  entities.Proto(p.Proto),
+			Models: p.Models,
+		})
+	}
+	return out
+}
+
+func (f *file) system(dir string) (string, error) {
 	var parts []string
 	for _, name := range slices.Sorted(maps.Keys(f.Systems)) {
-		s := f.Systems[name]
-		if s.File != "" {
-			b, err := os.ReadFile(s.File)
-			if err != nil {
-				return "", err
-			}
-			s.Text = string(b)
+		text, err := read(resolve(dir, f.Systems[name]))
+		if err != nil {
+			return "", err
 		}
-		parts = append(parts, strings.TrimSpace(s.Text))
+		parts = append(parts, text)
 	}
-	return strings.Join(parts, "\n\n"), nil
+	if f.Settings.LoadProject == nil || *f.Settings.LoadProject {
+		b, err := os.ReadFile(projectFile)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		parts = append(parts, strings.TrimSpace(string(b)))
+	}
+	return strings.Join(slices.DeleteFunc(parts, func(s string) bool { return s == "" }), "\n\n"), nil
+}
+
+func resolve(dir string, c entities.Complete) entities.Complete {
+	if c.File != "" && !filepath.IsAbs(c.File) {
+		c.File = filepath.Join(dir, c.File)
+	}
+	return c
+}
+
+func read(c entities.Complete) (string, error) {
+	if c.File == "" {
+		return strings.TrimSpace(c.Text), nil
+	}
+	b, err := os.ReadFile(c.File)
+	return strings.TrimSpace(string(b)), err
 }
 
 func expandEnv(s string) string {

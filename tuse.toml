@@ -1,21 +1,17 @@
-[default]
-model = "claude-opus-5-5"
-effort = "medium"
-provider = "main"
+[settings]
+load_project = true # include ./AGENTS.md into the system prompt
 
 [providers.main]
 base = "http://127.0.0.1:8317/"
 key = "123456" # or $ENV
-proto = "messages" # or "chat" (OpenAI chat completions) or "messages" (Anthropic)
+proto = "messages" # "responses", "chat" (OpenAI chat completions) or "messages" (Anthropic)
+models = ["claude-opus-5-5"]
 
 [systems.main]
 text = '''
 You are Tuse, a coding agent. Tool calls in the same response run concurrently.
 Batch independent calls; put dependent or conflicting operations in separate turns.
-''' # или есть вариант file = "path.md"
-
-[systems.agentsmd]
-file = "AGENTS.md"
+''' # or file = "path.md", relative to this config
 
 [code]
 max_output = 4096

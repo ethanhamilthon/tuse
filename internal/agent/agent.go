@@ -36,6 +36,11 @@ func New(params entities.ApiRequestParams, out Output, tools ...Tool) *Agent {
 	return a
 }
 
+func (a *Agent) Configure(params entities.ApiRequestParams) {
+	params.Tools = a.params.Tools
+	a.params = params
+}
+
 // Run handles one user prompt until the model stops calling tools.
 // It returns the tokens spent across all requests of the prompt.
 func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) (total entities.Usage, err error) {

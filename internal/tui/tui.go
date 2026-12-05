@@ -39,6 +39,8 @@ type app struct {
 	wg          sync.WaitGroup
 	agent       *agent.Agent
 	params      entities.ApiRequestParams
+	providers   []entities.Provider
+	system      string
 	code        entities.CodeParams
 	cancel      context.CancelFunc
 	tasks       []string
@@ -50,7 +52,7 @@ type app struct {
 	out         []block
 	editor
 	selected               int
-	choices                []sessionChoice
+	choices                []choice
 	busy, pasting, resized bool
 	completes              map[string]entities.Complete
 	names                  []string
@@ -63,7 +65,7 @@ type app struct {
 }
 
 func Run(cfg entities.Config) error {
-	params, ui := cfg.API, cfg.UI
+	ui := cfg.UI
 	store, err := openSessions()
 	if err != nil {
 		return err
@@ -87,12 +89,13 @@ func Run(cfg entities.Config) error {
 	s.EnablePaste()
 	ctx, cancel := context.WithCancel(context.Background())
 	a := &app{
-		params: params, code: cfg.Code, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
-		redraw: make(chan struct{}, 1), s: s, ctx: ctx, cwd: cwd(), status: params.Model + "/" + params.Effort,
+		providers: cfg.Providers, system: cfg.System, code: cfg.Code, store: store, completes: ui.Completes, names: slices.Sorted(maps.Keys(ui.Completes)),
+		redraw: make(chan struct{}, 1), s: s, ctx: ctx, cwd: cwd(),
 		accent: tcell.StyleDefault.Foreground(color.GetColor(ui.Accent)),
 	}
 	defer a.wg.Wait()
 	defer cancel()
+	a.useParams(store.lastParams())
 	a.newAgent()
 	for {
 		a.draw()

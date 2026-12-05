@@ -9,3 +9,4 @@ Rules:
 - Less tests better, write tests to make sure things work, and delete it
 - No comment, the code should explain itself
 - Use the already written code, extend them, do not clone them
+- Commit after every change

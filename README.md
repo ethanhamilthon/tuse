@@ -16,13 +16,25 @@ Tuse - третий вариант. Single TOML config, no bloat, no plugins, an
 base = ""
 key = ""
 proto = "responses"
+models = ["gpt-5.1"]
 ```
 
 3. Запускай `tuse` в терминале и начни промптить свои идеи
 
 ## Конфиг
 
-Tuse работает через единственный глобальный конфиг и опциональный локальный конфиг
+Tuse reads `./tuse.toml` by default; use `tuse --config path/to/tuse.toml` to pick another file. Relative `file` paths in `[systems]` and `[completes]` are resolved against the config directory.
+
+`./AGENTS.md` from the working directory is appended to the system prompt. Disable it with:
+
+```toml
+[settings]
+load_project = false
+```
+
+## Models and effort
+
+`/models` lists every `provider/model` from `[providers.*] models`, `/efforts` switches between `low`, `medium` and `high`. The choice is stored in the current session only. On start Tuse uses the model of the last session in the current directory, then the last session anywhere, then the first configured model with `medium` effort.
 
 ## Ввод в TUI
 

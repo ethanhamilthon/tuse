@@ -18,6 +18,9 @@ type sessions struct {
 }
 
 type snapshot struct {
+	Provider      string
+	Model         string
+	Effort        string
 	History       []entities.Message
 	Usage         entities.Usage
 	ContextTokens int64
@@ -82,6 +85,9 @@ func (a *app) resume(id int64) {
 	}
 	s.id = id
 	a.agent.Restore(state.History)
+	if state.Model != "" {
+		a.useParams(state.Provider, state.Model, state.Effort)
+	}
 	a.mu.Lock()
 	a.session, a.contextTokens = state.Usage, state.ContextTokens
 	a.mu.Unlock()
@@ -117,7 +123,7 @@ func (a *app) save() { a.Checkpoint(a.agent.History()) }
 
 func (a *app) Checkpoint(history []entities.Message) {
 	a.mu.Lock()
-	state := snapshot{History: history, Usage: a.session, ContextTokens: a.contextTokens}
+	state := snapshot{Provider: a.params.Provider.Name, Model: a.params.Model, Effort: a.params.Effort, History: history, Usage: a.session, ContextTokens: a.contextTokens}
 	a.mu.Unlock()
 	if err := a.store.save(state); err != nil {
 		a.add(block{kind: "error", text: "Save failed: " + err.Error()})

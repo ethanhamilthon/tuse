@@ -116,8 +116,15 @@ func (a *app) command(item string) bool {
 	if a.busy {
 		return false
 	}
-	if item == "resume" {
+	switch item {
+	case "resume":
 		a.pickSession()
+		return false
+	case "models":
+		a.pickModel()
+		return false
+	case "efforts":
+		a.pickEffort()
 		return false
 	}
 	a.store.id = 0

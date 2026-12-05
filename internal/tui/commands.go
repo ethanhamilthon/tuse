@@ -29,7 +29,7 @@ func (a *app) commands() []string {
 	}
 	prefix := string(a.input[start+1 : a.pos])
 	var matches []string
-	for _, name := range []string{"new", "quit", "resume", "stop"} {
+	for _, name := range []string{"efforts", "models", "new", "quit", "resume", "stop"} {
 		if strings.HasPrefix(name, prefix) {
 			matches = append(matches, name)
 		}

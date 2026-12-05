@@ -1,0 +1,8 @@
+version: '3'
+
+tasks:
+  install:
+    desc: Build and install tuse to ~/.local/bin
+    cmds:
+      - mkdir -p ~/.local/bin
+      - go build -o ~/.local/bin/tuse .

@@ -54,7 +54,18 @@ func (a *Agent) run(ctx context.Context, first []entities.Message) {
 func (a *Agent) loop(ctx context.Context, first []entities.Message) error {
 	start := time.Now()
 	var total entities.Usage
+	a.mu.Lock()
+	unnamed := a.session.Name == "" && len(a.session.History) == 0
+	a.mu.Unlock()
 	a.append(first...)
+	if unnamed {
+		for _, m := range first {
+			if m.IsPrompt() {
+				a.nameSession(ctx, m.Prompt())
+				break
+			}
+		}
+	}
 	if msgs := a.inbox(); len(msgs) > 0 {
 		a.reportInbox(msgs)
 		a.append(msgs...)

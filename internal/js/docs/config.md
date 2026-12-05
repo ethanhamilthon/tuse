@@ -39,7 +39,7 @@ Events:
 - `end`: a session ends. Reason `new` (/new), `resume` (/resume switched away) or `quit` (/quit).
 - `agent`: the agent gave its final answer to a prompt. Not fired on errors or stops.
 - `user`: the user sent a message, including while the agent is running. Not fired for finished background tasks.
-- `rename`: the session was renamed with /rename.
+- `rename`: the session was named automatically or renamed with /rename.
 - `model_change`: the model or effort changed with /models or /efforts.
 - `code`: a code tool call finished.
 - `task`: a background task finished and its `[task]` message starts a turn, or is queued if the agent is running.
@@ -49,7 +49,7 @@ Environment variables:
 - `TUSE_REASON`: reason of start and end, empty otherwise.
 - `TUSE_HOOK_NAME`: NAME of the hook.
 - `TUSE_SESSION_ID`: session id; empty until the first message of a new session is saved.
-- `TUSE_SESSION_NAME`: the /rename name, otherwise the first user message on one line, up to 120 characters; empty for a new session.
+- `TUSE_SESSION_NAME`: the generated or manually assigned name, otherwise the first user message on one line, up to 120 characters; empty for a new session.
 - `TUSE_SESSION_MODEL`: `provider/model`.
 - `TUSE_SESSION_EFFORT`: low, medium or high.
 - `TUSE_AGENT_MESSAGE`: final answer text, only for agent.

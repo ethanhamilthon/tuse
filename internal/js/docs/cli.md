@@ -18,7 +18,8 @@ Every command takes its argument inline; suggestions appear as you type. `Tab` c
 - `/efforts low|medium|high`: switch the reasoning effort.
 - `/resume session name`: continue a session of the current directory, newest first.
 - `/new`: start a fresh session; the old one stays saved.
-- `/rename name`: rename the session.
+- The selected model names a new session from the first prompt in a separate request without tools. If naming fails, the first prompt remains the title.
+- `/rename name`: override the session title.
 - `/reload`: reload the config and reset the JavaScript VM.
 - `/export [path]`: write the session as markdown (default `./tuse-<id>.md`): system prompt, tools, messages, reasoning, tool code and output.
 - `/copy`: copy the last answer as markdown.

@@ -126,7 +126,15 @@ func (a *Agent) SetModel(model entities.ModelRef, effort entities.Effort) {
 }
 
 func (a *Agent) Rename(name string) {
+	a.rename(name, false)
+}
+
+func (a *Agent) rename(name string, onlyUnnamed bool) {
 	a.mu.Lock()
+	if onlyUnnamed && a.session.Name != "" {
+		a.mu.Unlock()
+		return
+	}
 	old := a.session.Title()
 	if a.session.ID != 0 {
 		if err := a.saver.Rename(a.session.ID, name); err != nil {

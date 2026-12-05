@@ -33,8 +33,6 @@ func (t *Transcript) render(b block, width int, o options) []term.Line {
 	return rows
 }
 
-func (t *Transcript) Height(int) int { return t.total }
-
 func (t *Transcript) Draw(c term.Canvas, r term.Rect, theme term.Theme) {
 	area := r.Inset(padding, 0)
 	if area.W <= 0 || area.H <= 0 {

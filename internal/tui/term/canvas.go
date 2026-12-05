@@ -14,13 +14,6 @@ func (r Rect) Inset(dx, dy int) Rect {
 	return Rect{r.X + dx, r.Y + dy, max(0, r.W-2*dx), max(0, r.H-2*dy)}
 }
 
-func (r Rect) Top(h int) Rect { return Rect{r.X, r.Y, r.W, min(h, r.H)} }
-
-func (r Rect) Rest(h int) Rect {
-	h = min(h, r.H)
-	return Rect{r.X, r.Y + h, r.W, r.H - h}
-}
-
 func (r Rect) SplitBottom(h int) (top, bottom Rect) {
 	h = min(max(h, 0), r.H)
 	return Rect{r.X, r.Y, r.W, r.H - h}, Rect{r.X, r.Y + r.H - h, r.W, h}
@@ -70,5 +63,3 @@ func (c Canvas) Box(r Rect, style tcell.Style) {
 }
 
 func (c Canvas) Cursor(x, y int) { c.s.ShowCursor(x, y) }
-
-func (c Canvas) HideCursor() { c.s.HideCursor() }

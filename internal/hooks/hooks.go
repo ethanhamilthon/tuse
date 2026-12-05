@@ -25,13 +25,6 @@ type Runner struct {
 
 func New(source Source, report entities.Sink) *Runner { return &Runner{source: source, report: report} }
 
-func (r *Runner) Wrap(next entities.Sink) entities.Sink {
-	return func(ev entities.Event) {
-		next(ev)
-		r.Handle(ev)
-	}
-}
-
 func (r *Runner) Handle(ev entities.Event) {
 	env, ok := envFor(ev)
 	if !ok {

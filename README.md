@@ -56,6 +56,13 @@ max_output = 4096 # bytes of script output returned to the model
 timeout = 30      # seconds per script
 ```
 
+The transcript shows what a script did instead of its source: `[read] file.md 1-200`, `[grep] pattern dir`, `[bash] cmd · cwd`, `[spawn] cmd`, `[edits] file.md +1/-1` with a numbered diff. Up to `diff_lines` diff lines (default 8) are shown per `write` or `edits`:
+
+```toml
+[ui]
+diff_lines = 8
+```
+
 ## Stopping and quitting
 
 `Esc` or `/stop` stops the running agent. `Ctrl+C` does nothing; use `/quit` to exit.

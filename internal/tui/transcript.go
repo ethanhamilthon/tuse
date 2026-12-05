@@ -49,8 +49,6 @@ func blockLines(b block, width int, accent tcell.Style) []line {
 		return out
 	case "status":
 		style = dim
-	case "tool":
-		return codeLines(b, width, accent)
 	}
 	for _, logical := range strings.Split(text, "\n") {
 		for {
@@ -68,44 +66,6 @@ func blockLines(b block, width int, accent tcell.Style) []line {
 			if logical == "" {
 				break
 			}
-		}
-	}
-	return out
-}
-
-func codeLines(b block, width int, accent tcell.Style) []line {
-	status := "running"
-	if b.output >= 0 {
-		status = fmt.Sprintf("%d B output", b.output)
-	}
-	out := []line{{label: "[" + b.name + "]", labelStyle: accent, text: " " + status, style: dim}}
-	var row []span
-	for _, run := range collapseStrings(highlightJS(strings.ReplaceAll(strings.Trim(b.text, "\n"), "\t", "    ")), accent) {
-		parts := strings.Split(run.text, "\n")
-		for i, part := range parts {
-			if i > 0 {
-				out = append(out, wrapRuns(row, width)...)
-				row = nil
-			}
-			row = append(row, span{part, run.style})
-		}
-	}
-	return append(out, wrapRuns(row, width)...)
-}
-
-func collapseStrings(runs []span, accent tcell.Style) []span {
-	var out []span
-	for _, r := range runs {
-		body, ok := strings.CutPrefix(r.text, "\x60")
-		if r.style != codeString || !ok || !strings.Contains(body, "\n") {
-			out = append(out, r)
-			continue
-		}
-		body, closed := strings.CutSuffix(body, "\x60")
-		first, _, _ := strings.Cut(strings.TrimLeft(body, " \n"), "\n")
-		out = append(out, span{"\x60" + first, codeString}, span{"...", accent})
-		if closed {
-			out = append(out, span{"\x60", codeString})
 		}
 	}
 	return out

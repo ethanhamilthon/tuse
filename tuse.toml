@@ -19,6 +19,7 @@ timeout = 30
 
 [ui]
 accent = "#B7A6DB"
+diff_lines = 8 # max diff lines shown for write and edits
 
 [completes.review]
 text = '''

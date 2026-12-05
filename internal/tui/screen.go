@@ -24,21 +24,22 @@ func (a *app) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 func (a *app) add(b block) { a.mu.Lock(); a.out = append(a.out, b); a.mu.Unlock() }
-func (a *app) ToolCall(id, name, args string) {
+func (a *app) ToolCall(id, name string) {
 	a.mu.Lock()
 	if a.toolRows == nil {
 		a.toolRows = make(map[string]int)
 	}
-	b := block{kind: "tool", name: name, text: args, output: -1}
-	if i, ok := a.toolRows[id]; ok {
-		if a.out[i].text == args && a.out[i].name == name {
-			a.mu.Unlock()
-			return
-		}
-		a.out[i].name, a.out[i].text = name, args
-	} else {
+	if _, ok := a.toolRows[id]; !ok {
 		a.toolRows[id] = len(a.out)
-		a.out = append(a.out, b)
+		a.out = append(a.out, block{kind: "tool", name: name, output: -1})
+	}
+	a.mu.Unlock()
+	a.redrawSoon()
+}
+func (a *app) ToolOp(id, op string) {
+	a.mu.Lock()
+	if row, ok := a.toolRows[id]; ok {
+		a.out[row].text = strings.TrimPrefix(a.out[row].text+"\n"+op, "\n")
 	}
 	a.mu.Unlock()
 	a.redrawSoon()

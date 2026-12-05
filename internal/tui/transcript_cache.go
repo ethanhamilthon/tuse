@@ -16,6 +16,7 @@ type cachedBlock struct {
 	at    int
 }
 type transcriptCache struct {
+	diff   int
 	width  int
 	accent tcell.Style
 	blocks []cachedBlock
@@ -24,7 +25,7 @@ type transcriptCache struct {
 
 func (c *transcriptCache) render(blocks []block, width int, accent tcell.Style) []line {
 	if width != c.width || accent != c.accent || len(blocks) < len(c.blocks) {
-		*c = transcriptCache{width: width, accent: accent}
+		*c = transcriptCache{diff: c.diff, width: width, accent: accent}
 	}
 	old := len(c.blocks)
 	from := old
@@ -57,7 +58,7 @@ func (c *transcriptCache) render(blocks []block, width int, accent tcell.Style) 
 			continue
 		}
 		kind := entry.block.kind
-		if prev != "" {
+		if prev != "" && (prev != "tool" || kind != "tool") {
 			c.rows = append(c.rows, line{})
 		}
 		c.rows = append(c.rows, entry.rows...)
@@ -71,6 +72,8 @@ func (c *transcriptCache) lines(entry *cachedBlock) []line {
 	m := md{max(1, c.width), tcell.StyleDefault, c.accent, dim}
 	switch b.kind {
 	case "agent":
+	case "tool":
+		return toolLines(b, c.width, c.diff, c.accent)
 	case "thinking":
 		m = md{max(1, c.width), thinkingStyle, thinkingStyle.Italic(true), thinkingStyle}
 	default:

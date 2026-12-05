@@ -82,21 +82,16 @@ func TestStatusAfterAgent(t *testing.T) {
 	}
 }
 
-func TestCodeBlock(t *testing.T) {
-	blocks := []block{{kind: "user", text: "hi"}, {kind: "tool", name: "code", text: "const x = sh(\"ls\")\nconsole.log(x)", output: 12}, {kind: "tool", name: "code", text: "1", output: -1}, {kind: "agent", text: "\nok"}}
+func TestToolBlocks(t *testing.T) {
+	ops := "[read] a.md 1-3\n[edits] a.md +2/-1\n1 - Hello\n1 + Hey\n2 + There"
+	blocks := []block{{kind: "user", text: "hi"}, {kind: "tool", name: "code", text: ops, output: 12}, {kind: "tool", name: "code", output: -1}, {kind: "agent", text: "ok"}}
+	var cache transcriptCache
+	cache.diff = 2
 	var text []string
-	ls := transcript(blocks, 40, dim)
-	for _, l := range ls {
-		row := l.label + l.text
-		for _, s := range l.spans {
-			row += s.text
-		}
-		text = append(text, row)
+	for _, l := range cache.render(blocks, 40, dim) {
+		text = append(text, l.label+l.text)
 	}
-	if got := strings.Join(text, "\n"); got != "hi\n\n[code] 12 B output\nconst x = sh(\"ls\")\nconsole.log(x)\n\n[code] running\n1\n\nok" {
+	if got := strings.Join(text, "\n"); got != "hi\n\n[read] a.md 1-3\n[edits] a.md +2/-1\n1 - Hello\n1 + Hey\n... 1 more lines\n[code] running\n\nok" {
 		t.Fatal(got)
-	}
-	if ls[3].spans[0].style != codeKeyword || ls[3].spans[4].style != codeCall {
-		t.Fatal(ls[3].spans)
 	}
 }

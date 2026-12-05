@@ -13,8 +13,7 @@ type toolResult struct {
 
 type Tool struct {
 	entities.Tool
-	Run  func(ctx context.Context, args string) toolResult
-	Show func(args string) string
+	Run func(ctx context.Context, args string, op func(string)) toolResult
 }
 
 func Tools(cfg entities.CodeParams, bg Background) []Tool {

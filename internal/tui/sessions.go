@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "modernc.org/sqlite"
 	"tusev3/internal/entities"
@@ -108,11 +109,12 @@ func (a *app) resume(id int64) {
 			a.add(block{kind: "agent", text: msg.Text})
 			for _, call := range msg.Calls {
 				a.toolRows[call.ID] = len(a.out)
-				a.add(block{kind: "tool", name: call.Name, text: a.agent.ToolSummary(call.Name, call.Args), output: -1})
+				a.add(block{kind: "tool", name: call.Name, output: -1})
 			}
 		case entities.RoleTool:
 			if row, ok := a.toolRows[msg.CallID]; ok {
 				a.out[row].output = len(msg.Text)
+				a.out[row].text = strings.Join(msg.Ops, "\n")
 			}
 		}
 	}

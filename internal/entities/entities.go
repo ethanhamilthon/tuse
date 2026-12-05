@@ -17,6 +17,7 @@ type Message struct {
 	Text      string     // user/assistant text or tool output
 	Calls     []ToolCall // assistant: requested tool calls
 	CallID    string     // tool: id of the call this output answers
+	Ops       []string   `json:",omitempty"` // tool: file and shell operations for display
 }
 
 // Usage counts tokens spent on a request.
@@ -87,4 +88,5 @@ type Config struct {
 type UIParams struct {
 	Completes map[string]Complete
 	Accent    string // color name or "#rrggbb"
+	DiffLines int
 }

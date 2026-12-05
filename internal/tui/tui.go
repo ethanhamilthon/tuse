@@ -93,6 +93,7 @@ func Run(cfg entities.Config) error {
 		redraw: make(chan struct{}, 1), s: s, ctx: ctx, cwd: cwd(),
 		accent: tcell.StyleDefault.Foreground(color.GetColor(ui.Accent)),
 	}
+	a.lines.diff = ui.DiffLines
 	defer a.wg.Wait()
 	defer cancel()
 	a.useParams(store.lastParams())

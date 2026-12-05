@@ -73,25 +73,28 @@ func writeFile(path, content string) error {
 	return os.WriteFile(path, []byte(content), 0o644)
 }
 
-func editFile(path string, edits []map[string]string) error {
+func editFile(path string, edits []map[string]string) ([]diffLine, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var diff []diffLine
 	text := string(b)
 	for i, e := range edits {
 		old := e["old"]
 		switch n := strings.Count(text, old); {
 		case old == "":
-			return fmt.Errorf("edit %d: old is empty", i)
+			return nil, fmt.Errorf("edit %d: old is empty", i)
 		case n == 0:
-			return fmt.Errorf("edit %d: old not found in %s", i, path)
+			return nil, fmt.Errorf("edit %d: old not found in %s", i, path)
 		case n > 1:
-			return fmt.Errorf("edit %d: old found %d times in %s, add more context", i, n, path)
+			return nil, fmt.Errorf("edit %d: old found %d times in %s, add more context", i, n, path)
 		}
-		text = strings.Replace(text, old, e["new"], 1)
+		before, after, _ := strings.Cut(text, old)
+		diff = append(diff, diffLines(strings.Count(before, "\n")+1, old, e["new"])...)
+		text = before + e["new"] + after
 	}
-	return os.WriteFile(path, []byte(text), 0o644)
+	return diff, os.WriteFile(path, []byte(text), 0o644)
 }
 
 func appendFile(path, content string) error {

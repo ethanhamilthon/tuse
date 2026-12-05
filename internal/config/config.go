@@ -30,7 +30,8 @@ type file struct {
 	Systems   map[string]entities.Complete
 	Completes map[string]entities.Complete
 	UI        struct {
-		Accent string
+		Accent    string
+		DiffLines int `toml:"diff_lines"`
 	}
 	Code struct {
 		MaxOutput int `toml:"max_output"`
@@ -59,7 +60,7 @@ func Load(path string) (entities.Config, error) {
 	return entities.Config{
 		System:    system,
 		Providers: providers,
-		UI:        entities.UIParams{Accent: f.UI.Accent, Completes: f.Completes},
+		UI:        entities.UIParams{Accent: f.UI.Accent, DiffLines: cmp.Or(f.UI.DiffLines, 8), Completes: f.Completes},
 		Code:      entities.CodeParams{MaxOutput: cmp.Or(f.Code.MaxOutput, 4096), Timeout: cmp.Or(f.Code.Timeout, 30)},
 	}, nil
 }

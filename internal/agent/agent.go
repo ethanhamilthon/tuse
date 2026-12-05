@@ -13,7 +13,8 @@ import (
 
 type Output interface {
 	io.Writer
-	ToolCall(id, name, args string)
+	ToolCall(id, name string)
+	ToolOp(id, op string)
 	ToolOutput(id string, bytes int)
 	TurnUsage(entities.Usage)
 	Checkpoint([]entities.Message)
@@ -48,11 +49,7 @@ func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) 
 	a.out.Checkpoint(a.history)
 	for {
 		called, u, err := api.Turn(ctx, &a.history, a.params, a.out, func(c entities.ToolCall, received int, final bool) {
-			raw := c.Args
-			if !final {
-				raw = previewObject(raw)
-			}
-			a.out.ToolCall(c.ID, c.Name, a.ToolSummary(c.Name, raw))
+			a.out.ToolCall(c.ID, c.Name)
 		})
 		if u != (entities.Usage{}) {
 			a.out.TurnUsage(u)
@@ -82,10 +79,14 @@ func (a *Agent) runCalls(ctx context.Context, calls []entities.ToolCall) {
 	for i, c := range calls {
 		wg.Go(func() {
 			result := toolResult{Text: fmt.Sprintf("unknown tool %q", c.Name)}
+			var ops []string
 			if t, ok := a.tools[c.Name]; ok {
-				result = t.Run(ctx, c.Args)
+				result = t.Run(ctx, c.Args, func(op string) {
+					ops = append(ops, op)
+					a.out.ToolOp(c.ID, op)
+				})
 			}
-			results[i] = entities.Message{Role: entities.RoleTool, Text: result.Text, CallID: c.ID}
+			results[i] = entities.Message{Role: entities.RoleTool, Text: result.Text, CallID: c.ID, Ops: ops}
 			images[i] = result.Images
 			a.out.ToolOutput(c.ID, len(result.Text))
 		})
@@ -100,10 +101,3 @@ func (a *Agent) runCalls(ctx context.Context, calls []entities.ToolCall) {
 func (a *Agent) History() []entities.Message { return a.history }
 
 func (a *Agent) Restore(history []entities.Message) { a.history = history }
-
-func (a *Agent) ToolSummary(name, args string) string {
-	if t, ok := a.tools[name]; ok {
-		return t.Show(args)
-	}
-	return ""
-}

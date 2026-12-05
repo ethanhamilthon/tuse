@@ -23,17 +23,12 @@ func Code(cfg entities.CodeParams, bg Background) Tool {
 		Tool: newTool("code", strings.TrimSpace(desc), map[string]any{
 			"code": map[string]any{"type": "string", "description": "JavaScript source."},
 		}),
-		Run: func(ctx context.Context, args string) toolResult {
+		Run: func(ctx context.Context, args string, op func(string)) toolResult {
 			var p struct{ Code string }
 			if err := json.Unmarshal([]byte(args), &p); err != nil {
 				return toolResult{Text: "error: " + err.Error()}
 			}
-			return runJS(ctx, p.Code, cfg, bg)
-		},
-		Show: func(args string) string {
-			var p struct{ Code string }
-			json.Unmarshal([]byte(args), &p)
-			return p.Code
+			return runJS(ctx, p.Code, cfg, bg, op)
 		},
 	}
 }
@@ -43,7 +38,7 @@ var (
 	jsVM *goja.Runtime
 )
 
-func runJS(ctx context.Context, code string, cfg entities.CodeParams, bg Background) toolResult {
+func runJS(ctx context.Context, code string, cfg entities.CodeParams, bg Background, op opFunc) toolResult {
 	jsMu.Lock()
 	defer jsMu.Unlock()
 	if jsVM == nil {
@@ -70,32 +65,12 @@ func runJS(ctx context.Context, code string, cfg entities.CodeParams, bg Backgro
 		console.Set(name, log)
 	}
 	vm.Set("console", console)
-	vm.Set("read", func(path string) (string, error) {
-		text, url, err := readFile(path)
-		if url != "" {
-			images = append(images, url)
-			text = "[image will be attached to the next user message]"
-		}
-		return text, err
-	})
-	vm.Set("write", writeFile)
-	vm.Set("edits", editFile)
-	vm.Set("append", appendFile)
-	vm.Set("remove", removeFile)
-	vm.Set("list", func(dir string) ([]string, error) { return listFiles(runCtx, dir) })
-	vm.Set("grep", func(pattern, dir string) ([]string, error) { return grepFiles(runCtx, pattern, dir) })
-	vm.Set("sh", func(command string, opts map[string]any) any {
-		cwd, _ := opts["cwd"].(string)
-		if s, _ := opts["spawn"].(bool); s {
-			go spawn(bg, command, cwd, cfg.MaxOutput)
-			return spawned
-		}
-		return sh(runCtx, command, cwd)
-	})
+	bindOps(vm, runCtx, cfg, bg, op, &images)
 	stop := context.AfterFunc(runCtx, func() { vm.Interrupt(context.Cause(runCtx)) })
 	defer stop()
 	if _, err := vm.RunString("{" + code + "\n}"); err != nil {
 		fmt.Fprintf(&out, "error: %v\n", err)
+		op.report("error", err.Error(), nil)
 	}
 	return toolResult{Text: truncate(out.String(), cfg.MaxOutput), Images: images}
 }

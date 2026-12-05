@@ -1,5 +1,7 @@
 package entities
 
+import "encoding/json"
+
 type Role string
 
 const (
@@ -86,3 +88,10 @@ func (m Message) Prompt() string {
 }
 
 func (m Message) IsPrompt() bool { return m.Role == RoleUser && m.Task == nil && !m.Notice && m.Text != "" }
+
+func (c ToolCall) Arg(name string) string {
+	var args map[string]any
+	json.Unmarshal([]byte(c.Args), &args)
+	s, _ := args[name].(string)
+	return s
+}

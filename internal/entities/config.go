@@ -37,6 +37,11 @@ func (c Config) Provider(name string) (Provider, bool) {
 	return Provider{}, false
 }
 
+const (
+	CodeTool = "code"
+	CodeArg  = "code"
+)
+
 type ToolSpec struct {
 	Name        string
 	Description string

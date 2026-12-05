@@ -17,8 +17,6 @@ import (
 var codeDesc string
 
 const (
-	ToolName     = "code"
-	argCode      = "code"
 	maxCallStack = 10000
 	jsonTag      = "json"
 	errorPrefix  = "error: "
@@ -37,8 +35,12 @@ type VM struct {
 	asker  Asker
 }
 
-func New(bg context.Context, cfg entities.CodeParams, onTask func(entities.Task), asker Asker) *VM {
-	return &VM{bg: bg, cfg: cfg, onTask: onTask, asker: asker}
+func New(bg context.Context, cfg entities.CodeParams) *VM { return &VM{bg: bg, cfg: cfg} }
+
+func (v *VM) Attach(asker Asker, onTask func(entities.Task)) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.asker, v.onTask = asker, onTask
 }
 
 func (v *VM) Configure(cfg entities.CodeParams) {
@@ -59,12 +61,12 @@ func (v *VM) Spec() entities.ToolSpec {
 	v.mu.Unlock()
 	desc := strings.NewReplacer("{timeout}", fmt.Sprint(cfg.Timeout), "{max_output}", fmt.Sprint(cfg.MaxOutput)).Replace(codeDesc)
 	return entities.ToolSpec{
-		Name:        ToolName,
+		Name:        entities.CodeTool,
 		Description: strings.TrimSpace(desc),
 		Parameters: map[string]any{
 			"type":                 "object",
-			"properties":           map[string]any{argCode: map[string]any{"type": "string", "description": "JavaScript source."}},
-			"required":             []string{argCode},
+			"properties":           map[string]any{entities.CodeArg: map[string]any{"type": "string", "description": "JavaScript source."}},
+			"required":             []string{entities.CodeArg},
 			"additionalProperties": false,
 		},
 	}
@@ -75,13 +77,7 @@ func (v *VM) Call(ctx context.Context, args string, report func(entities.Op)) en
 	if err := json.Unmarshal([]byte(args), &p); err != nil {
 		return entities.ToolOutput{Text: errorPrefix + err.Error()}
 	}
-	return v.run(ctx, p[argCode], report)
-}
-
-func Code(args string) string {
-	var p map[string]string
-	json.Unmarshal([]byte(args), &p)
-	return p[argCode]
+	return v.run(ctx, p[entities.CodeArg], report)
 }
 
 func newRuntime() *goja.Runtime {

@@ -1,0 +1,17 @@
+fmt.Fprint
+fmt.Fprintf
+fmt.Fprintln
+os.Remove
+(*os.File).Close
+(io.Closer).Close
+(io.ReadCloser).Close
+(*database/sql.Rows).Close
+(*database/sql.Tx).Rollback
+(*github.com/dop251/goja.Runtime).Set
+(*github.com/dop251/goja.Object).Set
+(*github.com/dop251/goja.Object).DefineDataProperty
+(*database/sql.DB).Close
+(*tusev3/internal/store.Store).Close
+(*github.com/openai/openai-go/v3/packages/ssestream.Stream[github.com/openai/openai-go/v3.ChatCompletionChunk]).Close
+(*github.com/openai/openai-go/v3/packages/ssestream.Stream[github.com/openai/openai-go/v3/responses.ResponseStreamEventUnion]).Close
+(*github.com/anthropics/anthropic-sdk-go/packages/ssestream.Stream[github.com/anthropics/anthropic-sdk-go.MessageStreamEventUnion]).Close

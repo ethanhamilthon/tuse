@@ -31,16 +31,26 @@ tasks:
       - go vet ./...
 
   lint:
-    desc: Run staticcheck, modernize and report dead code
+    desc: Run staticcheck, errcheck, modernize and report dead code
     cmds:
       - go run honnef.co/go/tools/cmd/staticcheck@latest ./...
       - go run golang.org/x/tools/cmd/deadcode@latest -test .
+      - go run github.com/kisielk/errcheck@latest -exclude .errcheck ./...
       - go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest ./...
 
   vuln:
     desc: Check dependencies for known vulnerabilities
     cmds:
       - go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  audit:
+    desc: Slow, noisy checks for manual review - nil panics, security, vulnerabilities
+    cmds:
+      - cmd: go run go.uber.org/nilaway/cmd/nilaway@latest -include-pkgs tusev3 ./...
+        ignore_error: true
+      - cmd: go run github.com/securego/gosec/v2/cmd/gosec@latest -quiet ./...
+        ignore_error: true
+      - task: vuln
 
   test:
     desc: Run tests with the race detector
@@ -60,7 +70,6 @@ tasks:
       - task: fmt:check
       - task: vet
       - task: lint
-      - task: vuln
       - task: size
       - task: build
       - task: test

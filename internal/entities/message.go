@@ -93,7 +93,7 @@ func (m Message) IsPrompt() bool {
 
 func (c ToolCall) Arg(name string) string {
 	var args map[string]any
-	json.Unmarshal([]byte(c.Args), &args)
+	_ = json.Unmarshal([]byte(c.Args), &args)
 	s, _ := args[name].(string)
 	return s
 }

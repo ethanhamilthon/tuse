@@ -24,6 +24,6 @@ func bindDocs(rt *goja.Runtime) {
 		docs.DefineDataProperty(name, rt.ToValue(Doc(name)), goja.FLAG_FALSE, goja.FLAG_FALSE, goja.FLAG_TRUE)
 	}
 	freeze, _ := goja.AssertFunction(rt.Get("Object").ToObject(rt).Get("freeze"))
-	freeze(nil, docs)
+	_, _ = freeze(nil, docs)
 	rt.GlobalObject().DefineDataProperty(docsName, docs, goja.FLAG_FALSE, goja.FLAG_FALSE, goja.FLAG_TRUE)
 }

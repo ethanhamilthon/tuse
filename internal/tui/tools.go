@@ -9,8 +9,9 @@ import (
 )
 
 var (
-	removed = tcell.StyleDefault.Foreground(color.GetColor("#C4878A"))
-	added   = tcell.StyleDefault.Foreground(color.GetColor("#93B08E"))
+	removed = tcell.StyleDefault.Foreground(color.GetColor("#9A6366"))
+	added   = tcell.StyleDefault.Foreground(color.GetColor("#6E8A6A"))
+	lineNum = tcell.StyleDefault.Foreground(color.GetColor("#4A4A4A"))
 	args    = tcell.StyleDefault.Foreground(color.GetColor("#6E6E6E"))
 )
 
@@ -71,11 +72,12 @@ func toolLines(b block, width, diffMax int) []line {
 		if r := wrapRanges(row, width); len(r) > 0 {
 			row = row[:r[0].end]
 		}
+		text := strings.TrimLeft(row, " 0123456789")
 		style := added
-		if strings.HasPrefix(strings.TrimLeft(row, " 0123456789"), "-") {
+		if strings.HasPrefix(text, "-") {
 			style = removed
 		}
-		out = append(out, line{text: row, style: style})
+		out = append(out, line{label: row[:len(row)-len(text)], labelStyle: lineNum, text: text, style: style})
 	}
 	flush()
 	return out

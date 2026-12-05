@@ -12,7 +12,7 @@ func (a *app) key(ev *tcell.EventKey) bool {
 		a.paste(ev)
 		return false
 	}
-	if a.sessionKey(ev.Key()) {
+	if a.pickerKey(ev) {
 		return false
 	}
 	if a.pending.Text != "" && ev.Key() != tcell.KeyEsc && ev.Key() != tcell.KeyPgUp && ev.Key() != tcell.KeyPgDn {

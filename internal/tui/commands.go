@@ -44,9 +44,12 @@ const maxPickerRows = 8
 func (a *app) drawCommands(w, bottom int) int {
 	items := a.commands()
 	if len(a.choices) > 0 {
-		items = make([]string, len(a.choices))
-		for i, choice := range a.choices {
-			items[i] = choice.label
+		items = []string{"no matches"}
+		if choices := a.filtered(); len(choices) > 0 {
+			items = items[:0]
+			for _, c := range choices {
+				items = append(items, c.label)
+			}
 		}
 	}
 	if len(items) == 0 || w <= 0 || bottom == 0 {
@@ -57,6 +60,9 @@ func (a *app) drawCommands(w, bottom int) int {
 	y := bottom - count
 	if y > 0 {
 		a.s.PutStrStyled(chatPadding, y-1, strings.Repeat("─", w), dim)
+		if a.filter != "" {
+			a.s.PutStrStyled(chatPadding+2, y-1, " "+a.filter+" ", a.accent)
+		}
 	}
 	for i, name := range items[first : first+count] {
 		label, style := "  "+name, tcell.StyleDefault

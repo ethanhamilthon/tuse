@@ -33,7 +33,7 @@ load_project = false
 
 ## Models and effort
 
-`/models` lists every `provider/model` fetched from the providers' models endpoints. The cached list shows up instantly and is refreshed in the background on every `/models`. `/efforts` switches between `low`, `medium` and `high`. The choice is stored in the current session only. On start Tuse uses the model of the last session in the current directory, then the last session anywhere, then the first cached model with `medium` effort.
+`/models` lists every `provider/model` fetched from the providers' models endpoints. The cached list shows up instantly and is refreshed in the background on every `/models`. `/efforts` switches between `low`, `medium` and `high`. In any picker (`/models`, `/efforts`, `/resume`) type to filter the list (case-insensitive substring), `Backspace` edits the filter. The choice is stored in the current session only. On start Tuse uses the model of the last session in the current directory, then the last session anywhere, then the first cached model with `medium` effort.
 
 ## Database
 

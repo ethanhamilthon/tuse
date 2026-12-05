@@ -100,18 +100,16 @@ func (a *app) pickModel() {
 
 func (a *app) modelChoices() {
 	current := a.params.Provider.Name + "/" + a.params.Model
-	if a.selected < len(a.choices) {
-		current = a.choices[a.selected].label
+	if items := a.filtered(); a.selected < len(items) {
+		current = items[a.selected].label
 	}
-	a.choices, a.selected = nil, 0
+	a.choices = nil
 	for _, p := range a.providers {
 		for _, m := range a.models[p.Name] {
-			if p.Name+"/"+m == current {
-				a.selected = len(a.choices)
-			}
 			a.choices = append(a.choices, choice{p.Name + "/" + m, func() { a.switchParams(p.Name, m, a.params.Effort) }})
 		}
 	}
+	a.selected = max(0, slices.IndexFunc(a.filtered(), func(c choice) bool { return c.label == current }))
 }
 
 func (a *app) modelsFetched(f fetchedModels) {

@@ -57,6 +57,7 @@ type app struct {
 	editor
 	selected               int
 	choices                []choice
+	filter                 string
 	busy, pasting, resized bool
 	completes              map[string]entities.Complete
 	names                  []string

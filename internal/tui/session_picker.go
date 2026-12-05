@@ -43,20 +43,42 @@ func (a *app) pickSession() {
 	a.choices, a.selected, a.picker = choices, 0, "sessions"
 }
 
-func (a *app) sessionKey(key tcell.Key) bool {
-	if len(a.choices) == 0 || key == tcell.KeyCtrlC {
+func (a *app) filtered() []choice {
+	var out []choice
+	for _, c := range a.choices {
+		if strings.Contains(strings.ToLower(c.label), strings.ToLower(a.filter)) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+func (a *app) pickerKey(ev *tcell.EventKey) bool {
+	if len(a.choices) == 0 || ev.Key() == tcell.KeyCtrlC {
 		return false
 	}
-	switch key {
-	case tcell.KeyUp:
-		a.selected = (a.selected + len(a.choices) - 1) % len(a.choices)
-	case tcell.KeyDown:
-		a.selected = (a.selected + 1) % len(a.choices)
-	case tcell.KeyEnter, tcell.KeyEsc:
-		if key == tcell.KeyEnter {
-			a.choices[a.selected].pick()
+	items := a.filtered()
+	switch ev.Key() {
+	case tcell.KeyUp, tcell.KeyDown:
+		delta := 1
+		if ev.Key() == tcell.KeyUp {
+			delta = -1
 		}
-		a.choices, a.selected, a.picker = nil, 0, ""
+		if len(items) > 0 {
+			a.selected = (a.selected + delta + len(items)) % len(items)
+		}
+	case tcell.KeyRune:
+		a.filter += ev.Str()
+		a.selected = 0
+	case tcell.KeyBackspace:
+		r := []rune(a.filter)
+		a.filter = string(r[:max(0, len(r)-1)])
+		a.selected = 0
+	case tcell.KeyEnter, tcell.KeyEsc:
+		if ev.Key() == tcell.KeyEnter && a.selected < len(items) {
+			items[a.selected].pick()
+		}
+		a.choices, a.selected, a.picker, a.filter = nil, 0, "", ""
 	}
 	return true
 }

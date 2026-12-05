@@ -8,10 +8,7 @@ import (
 	"tusev3/internal/store"
 )
 
-const (
-	cmdSend   = "send"
-	cmdRename = "rename"
-)
+const cmdSend = "send"
 
 func sessionCommand(args []string) error {
 	cmd := args[0]
@@ -29,8 +26,5 @@ func sessionCommand(args []string) error {
 		return err
 	}
 	defer db.Close()
-	if cmd == cmdSend {
-		return db.Enqueue(*id, fs.Arg(0))
-	}
-	return db.Rename(*id, fs.Arg(0))
+	return db.Enqueue(*id, fs.Arg(0))
 }

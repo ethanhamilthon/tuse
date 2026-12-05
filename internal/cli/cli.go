@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -39,6 +40,9 @@ func parse(args []string) (options, error) {
 	fs.BoolVar(&o.resume, "c", false, "continue the last session of the current directory")
 	fs.BoolVar(&o.resume, "continue", false, "continue the last session of the current directory")
 	err := fs.Parse(args)
+	if err == nil && fs.NArg() != 0 {
+		return o, fmt.Errorf("unexpected argument: %s", fs.Arg(0))
+	}
 	if o.prompt == stdinValue {
 		b, readErr := io.ReadAll(os.Stdin)
 		o.prompt, err = strings.TrimSpace(string(b)), readErr
@@ -56,7 +60,7 @@ type sinkVar struct{ out entities.Sink }
 func (s *sinkVar) emit(ev entities.Event) { s.out(ev) }
 
 func Run(args []string) error {
-	if len(args) > 0 && (args[0] == cmdSend || args[0] == cmdRename) {
+	if len(args) > 0 && args[0] == cmdSend {
 		return sessionCommand(args)
 	}
 	o, err := parse(args)

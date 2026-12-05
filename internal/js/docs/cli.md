@@ -10,8 +10,7 @@
 
 ## Session commands
 - `tuse send --id <session-id> "text"` queues a message in SQLite. An open TUI checks every 200 ms while idle; a running agent checks at turn boundaries. If the session is closed, the message waits until it is resumed.
-- `tuse rename --id <session-id> "new name"` updates the session name immediately, even when closed; it does not queue a message or start a turn.
-- Both commands accept `--db path` before the text and do not start another agent.
+  It accepts `--db path` before the text and does not start another agent.
 
 ## Commands
 Every command takes its argument inline; suggestions appear as you type. `Tab` completes, `Enter` picks the highlighted suggestion or runs the command.

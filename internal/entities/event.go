@@ -19,8 +19,12 @@ type (
 	TextDelta     struct{ Text string }
 	ThinkingDelta struct{ Text string }
 	ToolStarted   struct{ ID, Name string }
-	ToolRunning   struct{ Call ToolCall }
-	OpDone        struct {
+	ToolArgsDelta struct {
+		ID    string
+		Bytes int
+	}
+	ToolRunning struct{ Call ToolCall }
+	OpDone      struct {
 		CallID string
 		Op     Op
 	}
@@ -48,6 +52,7 @@ type (
 func (TextDelta) event()      {}
 func (ThinkingDelta) event()  {}
 func (ToolStarted) event()    {}
+func (ToolArgsDelta) event()  {}
 func (ToolRunning) event()    {}
 func (OpDone) event()         {}
 func (ToolDone) event()       {}

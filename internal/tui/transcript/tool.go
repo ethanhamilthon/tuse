@@ -25,12 +25,11 @@ const (
 	optionMark  = "  • "
 )
 
-var stateText = map[toolState]string{toolWriting: writingText, toolRunning: runningText}
-
 type toolBlock struct {
-	name  string
-	state toolState
-	ops   []entities.Op
+	name     string
+	state    toolState
+	argBytes int
+	ops      []entities.Op
 }
 
 func (b *toolBlock) live() bool { return false }
@@ -41,7 +40,14 @@ func (b *toolBlock) render(width int, o options) []term.Line {
 		if b.state == toolDone {
 			return nil
 		}
-		return []term.Line{header("["+b.name+"]", t.Op(b.name), stateText[b.state], t.Dim)}
+		status := runningText
+		if b.state == toolWriting {
+			status = fmt.Sprintf("%s %d B", writingText, b.argBytes)
+			if b.argBytes >= 1000 {
+				status = fmt.Sprintf("%s %.1f KB", writingText, float64(b.argBytes)/1000)
+			}
+		}
+		return []term.Line{header("["+b.name+"]", t.Op(b.name), status, t.Dim)}
 	}
 	var out []term.Line
 	for _, op := range b.ops {

@@ -56,6 +56,7 @@ func responsesTurn(ctx context.Context, p entities.Provider, req entities.Reques
 
 	var msg entities.Message
 	var usage entities.Usage
+	callIDs := map[int64]string{}
 	textOut, reasoningOut := streams(emit)
 	text := dedup{stream: textOut, seen: map[partKey]bool{}}
 	summary := dedup{stream: reasoningOut, seen: map[partKey]bool{}, gap: "\n\n"}
@@ -81,8 +82,11 @@ func responsesTurn(ctx context.Context, p entities.Provider, req entities.Reques
 		case "response.output_item.added":
 			if ev.Item.Type == "function_call" {
 				fc := ev.Item.AsFunctionCall()
+				callIDs[ev.OutputIndex] = fc.CallID
 				emit(entities.ToolStarted{ID: fc.CallID, Name: fc.Name})
 			}
+		case "response.function_call_arguments.delta":
+			emit.args(callIDs[ev.OutputIndex], ev.Delta)
 		case "response.output_item.done":
 			switch ev.Item.Type {
 			case "message":

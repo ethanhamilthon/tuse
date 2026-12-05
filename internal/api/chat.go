@@ -71,6 +71,7 @@ func chatTurn(ctx context.Context, p entities.Provider, req entities.Request, em
 				emit(entities.ToolStarted{ID: c.ID, Name: c.Name})
 			}
 			c.Args += tc.Function.Arguments
+			emit.args(c.ID, tc.Function.Arguments)
 		}
 	}
 	msg.Calls = calls

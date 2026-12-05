@@ -15,6 +15,12 @@ type Client interface {
 
 type emitFunc func(entities.Event)
 
+func (emit emitFunc) args(id, delta string) {
+	if id != "" && delta != "" {
+		emit(entities.ToolArgsDelta{ID: id, Bytes: len(delta)})
+	}
+}
+
 type protocol struct {
 	turn   func(context.Context, entities.Provider, entities.Request, emitFunc) (entities.Message, entities.Usage, error)
 	models func(context.Context, entities.Provider) ([]string, error)

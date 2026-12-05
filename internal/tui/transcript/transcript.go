@@ -68,7 +68,10 @@ func (t *Transcript) Apply(ev entities.Event) {
 	case entities.ThinkingDelta:
 		t.text(kindThinking, e.Text)
 	case entities.ToolStarted:
-		t.tool(e.ID, e.Name).state = toolWriting
+		b := t.tool(e.ID, e.Name)
+		b.state, b.argBytes = toolWriting, 0
+	case entities.ToolArgsDelta:
+		t.tool(e.ID, "").argBytes += e.Bytes
 	case entities.ToolRunning:
 		t.tool(e.Call.ID, e.Call.Name).state = toolRunning
 	case entities.OpDone:

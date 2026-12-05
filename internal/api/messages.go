@@ -75,6 +75,7 @@ func messagesTurn(ctx context.Context, p entities.Provider, req entities.Request
 			case "input_json_delta":
 				if c := calls[ev.Index]; c != nil {
 					c.Args += d.PartialJSON
+					emit.args(c.ID, d.PartialJSON)
 				}
 			}
 		case "content_block_stop":

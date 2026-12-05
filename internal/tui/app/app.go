@@ -46,6 +46,7 @@ type Deps struct {
 	Output     func(entities.Sink)
 	ConfigPath string
 	ReadImage  func(path string) (entities.Attachment, error)
+	Tasks      func() int
 	Session    entities.Session
 	Reason     entities.HookReason
 }

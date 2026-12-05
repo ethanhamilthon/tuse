@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/dop251/goja"
 
@@ -33,6 +34,7 @@ type VM struct {
 	bg     context.Context
 	onTask func(entities.Task)
 	asker  Asker
+	tasks  atomic.Int32
 }
 
 func New(bg context.Context, cfg entities.CodeParams) *VM { return &VM{bg: bg, cfg: cfg} }
@@ -42,6 +44,8 @@ func (v *VM) Attach(asker Asker, onTask func(entities.Task)) {
 	defer v.mu.Unlock()
 	v.asker, v.onTask = asker, onTask
 }
+
+func (v *VM) Tasks() int { return int(v.tasks.Load()) }
 
 func (v *VM) Configure(cfg entities.CodeParams) {
 	v.mu.Lock()

@@ -161,6 +161,7 @@ func (c *call) sh() any {
 	return func(command string, opts map[string]any) any {
 		cwd, _ := opts[cwdOption].(string)
 		if spawn, _ := opts[spawnOption].(bool); spawn {
+			c.vm.tasks.Add(1)
 			c.op(entities.OpSpawn, command, cwd, nil, nil)
 			go c.vm.spawn(command, cwd, c.vm.cfg.MaxOutput)
 			return spawnedNote
@@ -177,6 +178,7 @@ func (v *VM) spawn(command, cwd string, limit int) {
 	}
 	r := shell.Run(v.bg, command, cwd)
 	r.Out, r.Err = entities.Truncate(r.Out, limit), entities.Truncate(r.Err, limit)
+	v.tasks.Add(-1)
 	if v.onTask != nil {
 		v.onTask(entities.Task{Cwd: dir, Command: command, Result: r})
 	}

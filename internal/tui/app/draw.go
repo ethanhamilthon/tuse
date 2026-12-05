@@ -20,6 +20,9 @@ const (
 	askHint      = "answer the question"
 	fieldGap     = " "
 	sectionGap   = " · "
+	taskWord     = "task"
+	pluralSuffix = "s"
+	ruleRows     = 1
 )
 
 type box struct{ editor *widget.Editor }
@@ -29,6 +32,12 @@ func (b box) Draw(c term.Canvas, r term.Rect, t term.Theme) {
 	b.editor.Draw(c, r.Inset(boxPadX, boxPadY), t)
 }
 
+type rule struct{}
+
+func (rule) Draw(c term.Canvas, r term.Rect, t term.Theme) {
+	c.Put(r.X, r.Y, strings.Repeat("─", r.W), t.Border)
+}
+
 func (a *App) draw() {
 	a.screen.Frame(func(c term.Canvas) {
 		r := a.screen.Size()
@@ -36,8 +45,13 @@ func (a *App) draw() {
 		rows := min(max(a.editor.Height(max(1, r.W-2*boxPadX)), 1), maxInputRows)
 		body, input := body.SplitBottom(rows + 2*boxPadY)
 		body, list := body.SplitBottom(a.suggest.Height(r.W))
+		var line term.Rect
+		if a.suggest.Visible() {
+			body, line = body.SplitBottom(ruleRows)
+		}
 		widget.DrawAll(c, a.theme,
 			widget.Placed{Widget: a.transcript, Rect: body},
+			widget.Placed{Widget: rule{}, Rect: line},
 			widget.Placed{Widget: &a.suggest, Rect: list.Inset(listPadX, 0)},
 			widget.Placed{Widget: box{&a.editor}, Rect: input},
 			widget.Placed{Widget: a.statusBar(), Rect: status},
@@ -54,7 +68,20 @@ func (a *App) statusBar() widget.Status {
 	if len(a.questions) > 0 {
 		s.Left, s.Active = askHint, true
 	}
+	if n := a.tasks(); n > 0 {
+		s.Left += sectionGap + fmt.Sprint(n, " ", taskWord)
+		if n > 1 {
+			s.Left += pluralSuffix
+		}
+	}
 	return s
+}
+
+func (a *App) tasks() int {
+	if a.Tasks == nil {
+		return 0
+	}
+	return a.Tasks()
 }
 
 func (a *App) status(width int) string {

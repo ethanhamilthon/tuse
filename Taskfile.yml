@@ -6,3 +6,15 @@ tasks:
     cmds:
       - mkdir -p ~/.local/bin
       - go build -o ~/.local/bin/tuse .
+
+  loc:
+    desc: Count Go code lines per package, without blank lines, comments and tests
+    silent: true
+    cmds:
+      - |
+        find . -name '*.go' ! -name '*_test.go' -not -path './.git/*' | sort | xargs awk '
+          FNR == 1 { dir = FILENAME; sub(/\/[^\/]*$/, "", dir); sub(/^\.\/?/, "", dir); if (dir == "") dir = "main" }
+          /^[[:space:]]*$/ || /^[[:space:]]*\/\// { next }
+          { lines[dir]++; total++ }
+          END { for (d in lines) printf "%6d  %s\n", lines[d], d | "sort -n"; close("sort -n"); printf "%6d  total\n", total }
+        '

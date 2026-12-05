@@ -1,0 +1,68 @@
+package tui
+
+import (
+	"github.com/clipperhouse/displaywidth"
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
+	"maps"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+func (a *app) commands() []string {
+	if start := a.hashStart(); start >= 0 {
+		var items []string
+		for _, name := range slices.Sorted(maps.Keys(a.completes)) {
+			if strings.HasPrefix(name, string(a.input[start+1:a.pos])) {
+				items = append(items, "#"+name)
+			}
+		}
+		return items
+	}
+	start := a.pos
+	for start > 0 && !unicode.IsSpace(a.input[start-1]) {
+		start--
+	}
+	if start == a.pos || a.input[start] != '/' {
+		return nil
+	}
+	prefix := string(a.input[start+1 : a.pos])
+	var matches []string
+	for _, name := range []string{"new", "quit", "resume"} {
+		if strings.HasPrefix(name, prefix) {
+			matches = append(matches, name)
+		}
+	}
+	return matches
+}
+
+func (a *app) drawCommands(w, bottom int) int {
+	items := a.commands()
+	if len(a.choices) > 0 {
+		items = make([]string, len(a.choices))
+		for i, choice := range a.choices {
+			items[i] = choice.label
+		}
+	}
+	if len(items) == 0 || w <= 0 || bottom == 0 {
+		return bottom
+	}
+	count := min(bottom, len(items))
+	first := max(0, a.selected-count+1)
+	y := bottom - count
+	if y > 0 {
+		a.s.PutStrStyled(chatPadding, y-1, strings.Repeat("─", w), dim)
+	}
+	for i, name := range items[first : first+count] {
+		label, style := "  "+name, tcell.StyleDefault
+		if first+i == a.selected {
+			label = "> " + name
+			style = style.Background(a.accent.GetForeground()).Foreground(color.Black)
+		}
+		label = displaywidth.TruncateString(label, w, "…")
+		label += strings.Repeat(" ", max(0, w-displaywidth.String(label)))
+		a.s.PutStrStyled(chatPadding, y+i, label, style)
+	}
+	return max(0, y-1)
+}

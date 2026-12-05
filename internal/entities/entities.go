@@ -1,0 +1,71 @@
+package entities
+
+type Role string
+
+const (
+	RoleUser      Role = "user"
+	RoleAssistant Role = "assistant"
+	RoleTool      Role = "tool"
+)
+
+// Message is one entry of the conversation history.
+type Message struct {
+	ImageURL string // optional image data URL for a tool output
+	Summary  string `json:",omitempty"`
+	Role     Role
+	Text     string     // user/assistant text or tool output
+	Calls    []ToolCall // assistant: requested tool calls
+	CallID   string     // tool: id of the call this output answers
+}
+
+// Usage counts tokens spent on a request.
+type Usage struct {
+	In, Out, Cached int64
+	CacheUnknown    bool
+}
+
+func (u *Usage) Add(v Usage) {
+	u.In += v.In
+	u.Out += v.Out
+	u.Cached += v.Cached
+	u.CacheUnknown = u.CacheUnknown || v.CacheUnknown
+}
+
+type ToolCall struct {
+	ID   string
+	Name string
+	Args string // JSON
+}
+
+type Tool struct {
+	Name        string
+	Description string
+	Parameters  map[string]any // JSON Schema
+}
+
+type Proto string
+
+const ProtoResponses Proto = "responses"
+
+type Provider struct {
+	Base  string
+	Key   string
+	Proto Proto
+}
+
+type ApiRequestParams struct {
+	System   string
+	Model    string
+	Effort   string
+	Provider Provider
+	Tools    []Tool
+}
+type Complete struct {
+	Text string
+	File string
+}
+
+type UIParams struct {
+	Completes map[string]Complete
+	Accent    string // color name or "#rrggbb"
+}

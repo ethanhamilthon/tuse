@@ -1,0 +1,26 @@
+[default]
+model = "claude-opus-5-5"
+effort = "medium"
+provider = "main"
+
+[providers.main]
+base = "http://127.0.0.1:8317/v1"
+key = "123456" # or $ENV
+proto = "responses" # or "chat" or "messages", но это потом, щас только responses
+
+[systems.main]
+text = '''
+You are Tuse, a coding agent. Tool calls in the same response run concurrently.
+Batch independent calls; put dependent or conflicting operations in separate turns.
+''' # или есть вариант file = "path.md"
+
+[systems.agentsmd]
+file = "AGENTS.md"
+
+[ui]
+accent = "#B7A6DB"
+
+[completes.review]
+text = '''
+Hello, my name is Yerdana
+''' # or file = "path.md"

@@ -1,0 +1,35 @@
+# just enter `tuse` in your terminal
+
+Когда ты выбераешь себе кодинг агента, есть 2 варианта: bloated ones (claude code, omp, hermes) or super configurable ones (pi, dsh, opencode). Второе звучит круто, пока ты твои конфиги не превратиться на еще одну кодовую базу которого надо поддерживать.
+
+Tuse - третий вариант. Single TOML config, no bloat, no plugins, any provider, any model, 0 system prompt.
+Написан на Go, супер быстрый и легкий. Имеет все что нужно для кодинга и легко можно настроит под проект.
+
+## Quickstart
+
+0. Если ты хочешь использовать свои подписки (Codex, Claude, Kimi), скачай EasyCliProxyAPI (десктоп) или CliproxyAPI CLI. Скажешь спасибо потом.
+1. Установи Tuse через этот скрипт (MacOS/Linux arm64/amd64):
+
+2. Добавь свой провайдер в `~/.tuse/tuse.toml`
+```toml
+[providers.main]
+base = ""
+key = ""
+proto = "responses"
+```
+
+3. Запускай `tuse` в терминале и начни промптить свои идеи
+
+## Конфиг
+
+Tuse работает через единственный глобальный конфиг и опциональный локальный конфиг
+
+## Ввод в TUI
+
+`Enter` отправляет сообщение, `Shift+Enter` вставляет перенос строки. Если терминал не отличает `Shift+Enter` от `Enter`, используй `Ctrl+J`. Стрелки перемещают курсор внутри сообщения, в том числе между строками.
+
+## Sessions
+
+After each successful prompt, Tuse saves the conversation (including tool results) locally in `~/.tuse/sessions/history.db`. Use `/resume` to list sessions for the current working directory, most recently updated first. Use ↑/↓ to select a session, Enter to continue it, or Esc to cancel. `/new` starts a fresh conversation without overwriting the previous one.
+
+SQLite support is built in. You can build Tuse with `CGO_ENABLED=0 go build` without a C compiler.

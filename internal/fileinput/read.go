@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	maxImageBytes = 2 << 20
+	maxImageBytes = 10 << 20
 	maxImageSide  = 3000
 	sniffBytes    = 512
 )
@@ -67,7 +67,7 @@ func readImage(r io.Reader, mime string) (*entities.Attachment, error) {
 		return nil, err
 	}
 	if len(b) > maxImageBytes {
-		return nil, errors.New("image exceeds 2 MiB")
+		return nil, fmt.Errorf("image exceeds %d MiB", maxImageBytes>>20)
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(b))
 	if err != nil {

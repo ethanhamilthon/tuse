@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -168,7 +167,7 @@ func (a *app) interrupt(data any) {
 			a.pending = ""
 			a.add(block{kind: "error", text: "error: " + d.err.Error()})
 		} else {
-			a.add(block{kind: "status", text: fmt.Sprintf("Done in %ds · in %s · out %s", int(time.Since(a.start).Seconds()), kilo(d.usage.In), kilo(d.usage.Out))})
+			a.markAnswer()
 		}
 		if prompt := a.nextPrompt(); prompt != "" {
 			a.run(prompt)

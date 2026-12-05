@@ -5,12 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"tusev3/internal/entities"
 )
 
 type done struct {
 	err     error
-	usage   entities.Usage
 	stopped bool
 }
 
@@ -53,9 +51,9 @@ func (a *app) run(prompt string) {
 	a.cancel = cancel
 	stop := make(chan struct{})
 	a.wg.Go(func() {
-		usage, err := a.agent.Run(ctx, prompt, a.steering)
+		_, err := a.agent.Run(ctx, prompt, a.steering)
 		close(stop)
-		a.post(done{err, usage, ctx.Err() != nil})
+		a.post(done{err, ctx.Err() != nil})
 	})
 	a.wg.Go(func() { a.tick(stop) })
 }
@@ -73,4 +71,24 @@ func (a *app) nextPrompt() string {
 		parts = append(parts, prompt)
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+func (a *app) markAnswer() {
+	history := a.agent.History()
+	if len(history) == 0 || history[len(history)-1].Turn == nil {
+		return
+	}
+	turn := history[len(history)-1].Turn
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for i := len(a.out) - 1; i >= 0; i-- {
+		switch a.out[i].kind {
+		case "agent":
+			a.out[i].turn = turn
+			return
+		case "user", "tool":
+			a.out = append(a.out, block{kind: "agent", turn: turn})
+			return
+		}
+	}
 }

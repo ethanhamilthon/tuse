@@ -167,7 +167,6 @@ func (a *app) draw() {
 	}
 	s.Show()
 }
-func kilo(n int64) string { return fmt.Sprintf("%.1fK", float64(n)/1000) }
 func cwd() string {
 	dir, _ := os.Getwd()
 	return tilde(dir)

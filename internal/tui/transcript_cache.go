@@ -87,5 +87,8 @@ func (c *transcriptCache) lines(entry *cachedBlock) []line {
 	if b.kind == "thinking" {
 		return reasoningLines(b, rows, c.accent)
 	}
+	if b.turn != nil {
+		return answerLines(*b.turn, rows, c.accent)
+	}
 	return rows
 }

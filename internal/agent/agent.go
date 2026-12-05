@@ -6,6 +6,7 @@ import (
 	"io"
 	"slices"
 	"sync"
+	"time"
 
 	"tusev3/internal/api"
 	"tusev3/internal/entities"
@@ -45,6 +46,7 @@ func (a *Agent) Configure(params entities.ApiRequestParams) {
 // Run handles one user prompt until the model stops calling tools.
 // It returns the tokens spent across all requests of the prompt.
 func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) (total entities.Usage, err error) {
+	start := time.Now()
 	a.history = append(a.history, entities.Message{Role: entities.RoleUser, Text: prompt})
 	a.out.Checkpoint(a.history)
 	for {
@@ -67,6 +69,8 @@ func (a *Agent) Run(ctx context.Context, prompt string, steering func() string) 
 			a.history = append(a.history, entities.Message{Role: entities.RoleUser, Text: next})
 			a.out.Checkpoint(a.history)
 		} else if !called {
+			a.history[len(a.history)-1].Turn = &entities.Turn{Secs: int(time.Since(start).Seconds()), Usage: total}
+			a.out.Checkpoint(a.history)
 			return total, nil
 		}
 	}

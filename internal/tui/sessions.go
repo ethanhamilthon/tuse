@@ -106,7 +106,7 @@ func (a *app) resume(id int64) {
 			if msg.Summary != "" {
 				a.add(block{kind: "thinking", text: msg.Summary})
 			}
-			a.add(block{kind: "agent", text: msg.Text})
+			a.add(block{kind: "agent", text: msg.Text, turn: msg.Turn})
 			for _, call := range msg.Calls {
 				a.toolRows[call.ID] = len(a.out)
 				a.add(block{kind: "tool", name: call.Name, output: -1})

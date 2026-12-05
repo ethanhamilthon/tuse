@@ -18,6 +18,12 @@ type Message struct {
 	Calls     []ToolCall // assistant: requested tool calls
 	CallID    string     // tool: id of the call this output answers
 	Ops       []string   `json:",omitempty"` // tool: file and shell operations for display
+	Turn      *Turn      `json:",omitempty"` // assistant: stats of the prompt this message answered
+}
+
+type Turn struct {
+	Secs  int
+	Usage Usage
 }
 
 // Usage counts tokens spent on a request.

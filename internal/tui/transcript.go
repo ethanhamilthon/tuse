@@ -7,12 +7,14 @@ import (
 
 	"github.com/clipperhouse/displaywidth"
 	"github.com/gdamore/tcell/v3"
+	"tusev3/internal/entities"
 )
 
 type block struct {
 	kind, name, text string
 	output, secs     int
 	start            time.Time
+	turn             *entities.Turn
 }
 
 const reasoningRows = 5
@@ -78,4 +80,9 @@ func reasoningLines(b block, rows []line, accent tcell.Style) []line {
 	}
 	head := line{label: "[reasoning]", labelStyle: accent, text: status, style: dim}
 	return append([]line{head}, rows[max(0, len(rows)-reasoningRows):]...)
+}
+
+func answerLines(t entities.Turn, rows []line, accent tcell.Style) []line {
+	status := fmt.Sprintf(" %d sec ·", t.Secs) + strings.Join(usageFields(t.Usage), "")
+	return append([]line{{label: "[tuse]", labelStyle: accent, text: status, style: dim}}, rows...)
 }

@@ -39,6 +39,8 @@ func (a *app) commands() []string {
 	return matches
 }
 
+const maxPickerRows = 8
+
 func (a *app) drawCommands(w, bottom int) int {
 	items := a.commands()
 	if len(a.choices) > 0 {
@@ -50,7 +52,7 @@ func (a *app) drawCommands(w, bottom int) int {
 	if len(items) == 0 || w <= 0 || bottom == 0 {
 		return bottom
 	}
-	count := min(bottom, len(items))
+	count := min(bottom, len(items), maxPickerRows)
 	first := max(0, a.selected-count+1)
 	y := bottom - count
 	if y > 0 {

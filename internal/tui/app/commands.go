@@ -55,7 +55,7 @@ var commands []command
 func init() {
 	commands = []command{
 		{name: "models", desc: "switch provider/model", arg: argRequired, complete: (*App).modelItems, run: (*App).setModel},
-		{name: "efforts", desc: "switch reasoning effort", arg: argRequired, complete: effortItems, run: (*App).setEffort},
+		{name: "efforts", desc: "switch reasoning effort", arg: argRequired, complete: (*App).effortItems, run: (*App).setEffort},
 		{name: "resume", desc: "continue a session of this directory", arg: argRequired, idle: true, complete: (*App).sessionItems, run: (*App).resume},
 		{name: "new", desc: "start a fresh session", idle: true, run: (*App).fresh},
 		{name: "rename", desc: "rename the session", arg: argRequired, run: (*App).rename},
@@ -205,10 +205,11 @@ func (a *App) copyAnswer(string) error {
 	return nil
 }
 
-func effortItems(*App) []widget.Item {
+func (a *App) effortItems() []widget.Item {
+	current := a.Agent.Brief().Effort
 	items := make([]widget.Item, len(entities.Efforts))
 	for i, e := range entities.Efforts {
-		items[i] = widget.Item{Label: string(e)}
+		items[i] = widget.Item{Label: string(e), Current: e == current}
 	}
 	return items
 }

@@ -149,6 +149,9 @@ func (a *App) apply(ev entities.Event) {
 		a.questions = append(a.questions, e.Question)
 		a.refresh()
 	case entities.RunFinished:
+		for range a.questions {
+			a.transcript.Answer()
+		}
 		a.questions = nil
 		a.refresh()
 	case entities.Renamed:

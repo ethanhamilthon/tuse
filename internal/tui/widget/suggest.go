@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"slices"
 	"strings"
 
 	"tusev3/internal/tui/term"
@@ -17,12 +18,12 @@ type Suggest struct {
 }
 
 func (s *Suggest) Set(items []Item) {
-	current := s.Current()
+	previous := s.Current()
 	s.Items, s.Selected = items, 0
-	for i, it := range items {
-		if it == current {
-			s.Selected = i
-		}
+	if i := slices.Index(items, previous); i >= 0 {
+		s.Selected = i
+	} else if i := slices.IndexFunc(items, func(it Item) bool { return it.Current }); i >= 0 {
+		s.Selected = i
 	}
 }
 

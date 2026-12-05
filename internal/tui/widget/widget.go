@@ -11,6 +11,7 @@ type Item struct {
 	Label   string
 	Hint    string
 	Payload string
+	Current bool
 }
 
 func (i Item) Value() string {

@@ -21,8 +21,8 @@ func (a *App) modelItems() []widget.Item {
 	for _, p := range a.Agent.Config().Providers {
 		for _, name := range a.models[p.Name] {
 			ref := entities.ModelRef{Provider: p.Name, Name: name}
-			item := widget.Item{Label: ref.String()}
-			if ref == current {
+			item := widget.Item{Label: ref.String(), Current: ref == current}
+			if item.Current {
 				item.Hint = currentHint
 			}
 			items = append(items, item)

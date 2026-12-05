@@ -1,6 +1,7 @@
 # Using Tuse
 
 ## Flags
+- `tuse -v`, `tuse --version`, `tuse version`: print the embedded release version and exit.
 - `tuse`: start in the current directory.
 - `-c`, `--continue`: continue the last session of the current directory.
 - `-p prompt`: run one prompt without the TUI, print the answer to stdout and operations to stderr, then exit. `-p -` reads the prompt from stdin. `ask` is unavailable.

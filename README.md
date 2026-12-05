@@ -7,10 +7,10 @@ Tuse takes a third approach: a lightweight agent you can adapt to your workflow 
 ## Quickstart
 
 1. Choose a provider. If you want to use an existing Codex, Claude, or Kimi subscription, start EasyCliProxyAPI (desktop) or CLIProxyAPI (CLI). If you already have an API endpoint, use it directly.
-2. Install the latest GitHub release on macOS or Linux (arm64 or amd64). No Go toolchain is required. Replace `OWNER/REPO` with the GitHub repository name:
+2. Install the latest GitHub release on macOS or Linux (arm64 or amd64). No Go toolchain is required:
 
    ```sh
-   repo=OWNER/REPO
+   repo=ethanhamilthon/tuse
    curl -fsSLo install.sh "https://github.com/$repo/releases/latest/download/install.sh"
    sh install.sh "$repo"
    ```
@@ -52,7 +52,7 @@ For bug reports, include the command you ran, what you expected, and what happen
 
 ## Publishing a release
 
-Push a version tag (for example, `git tag v1.0.0 && git push origin v1.0.0`). GitHub Actions builds all four platform binaries and publishes them with their checksums and `install.sh` in a GitHub release.
+Update `VERSION`, commit it, then tag and push that commit with `tag="v$(cat VERSION)"; git tag "$tag" && git push origin "$tag"`. GitHub Actions builds all four platform binaries and publishes them with their checksums and `install.sh` in a GitHub release.
 
 ## License
 

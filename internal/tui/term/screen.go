@@ -14,8 +14,10 @@ const (
 )
 
 type Screen struct {
-	s       tcell.Screen
-	restore func()
+	s              tcell.Screen
+	restore        func()
+	links          []linkRun
+	mouseX, mouseY int
 }
 
 func Open() (*Screen, error) {
@@ -32,9 +34,9 @@ func Open() (*Screen, error) {
 		return nil, err
 	}
 	s.SetCursorStyle(tcell.CursorStyleSteadyBar)
-	s.EnableMouse(tcell.MouseButtonEvents)
+	s.EnableMouse(tcell.MouseMotionEvents)
 	s.EnablePaste()
-	return &Screen{s: s, restore: restore}, nil
+	return &Screen{s: s, restore: restore, mouseY: -1}, nil
 }
 
 func (s *Screen) Close() {
@@ -51,9 +53,28 @@ func (s *Screen) Size() Rect {
 	return Rect{0, 0, w, h}
 }
 
-func (s *Screen) Frame(draw func(Canvas)) {
+func (s *Screen) LinkAt(x, y int) string {
+	for _, r := range s.links {
+		if r.y == y && x >= r.x && x < r.end {
+			return r.target
+		}
+	}
+	return ""
+}
+
+func (s *Screen) Point(x, y int) { s.mouseX, s.mouseY = x, y }
+
+func (s *Screen) Frame(accent tcell.Style, draw func(Canvas)) {
 	s.s.Clear()
-	draw(Canvas{s.s})
+	s.links = s.links[:0]
+	draw(Canvas{s.s, &s.links})
+	if target := s.LinkAt(s.mouseX, s.mouseY); target != "" {
+		for _, r := range s.links {
+			if r.target == target {
+				s.s.PutStrStyled(r.x, r.y, r.text, r.style.Foreground(accent.GetForeground()))
+			}
+		}
+	}
 	s.s.Show()
 }
 

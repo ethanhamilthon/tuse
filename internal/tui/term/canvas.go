@@ -19,11 +19,24 @@ func (r Rect) SplitBottom(h int) (top, bottom Rect) {
 	return Rect{r.X, r.Y, r.W, r.H - h}, Rect{r.X, r.Y + r.H - h, r.W, h}
 }
 
-type Canvas struct{ s tcell.Screen }
+type linkRun struct {
+	x, y, end    int
+	text, target string
+	style        tcell.Style
+}
+
+type Canvas struct {
+	s     tcell.Screen
+	links *[]linkRun
+}
 
 func (c Canvas) Put(x, y int, text string, style tcell.Style) int {
 	c.s.PutStrStyled(x, y, text, style)
-	return x + Width(text)
+	end := x + Width(text)
+	if _, target := style.GetUrl(); target != "" {
+		*c.links = append(*c.links, linkRun{x, y, end, text, target, style})
+	}
+	return end
 }
 
 func (c Canvas) Fill(r Rect, style tcell.Style) {

@@ -53,26 +53,28 @@ type Deps struct {
 
 type App struct {
 	Deps
-	screen     *term.Screen
-	theme      term.Theme
-	transcript *transcript.Transcript
-	editor     widget.Editor
-	suggest    widget.Suggest
-	dismissed  bool
-	models     map[string][]string
-	fetched    bool
-	questions  []entities.Question
-	images     map[string]entities.Attachment
-	recall     int
-	busy       bool
-	started    time.Time
-	pasting    bool
-	clip       strings.Builder
-	quit       bool
-	cwd        string
-	mu         sync.Mutex
-	pending    []func()
-	wake       chan struct{}
+	screen      *term.Screen
+	theme       term.Theme
+	transcript  *transcript.Transcript
+	editor      widget.Editor
+	suggest     widget.Suggest
+	dismissed   bool
+	models      map[string][]string
+	fetched     bool
+	questions   []entities.Question
+	images      map[string]entities.Attachment
+	recall      int
+	busy        bool
+	started     time.Time
+	leftDown    bool
+	pressedLink string
+	pasting     bool
+	clip        strings.Builder
+	quit        bool
+	cwd         string
+	mu          sync.Mutex
+	pending     []func()
+	wake        chan struct{}
 }
 
 func Run(d Deps) error {
@@ -179,12 +181,7 @@ func (a *App) handle(ev tcell.Event) {
 			a.pasted()
 		}
 	case *tcell.EventMouse:
-		switch ev.Buttons() {
-		case tcell.WheelUp:
-			a.transcript.ScrollLines(wheelLines)
-		case tcell.WheelDown:
-			a.transcript.ScrollLines(-wheelLines)
-		}
+		a.mouse(ev)
 	case *tcell.EventKey:
 		if a.pasting {
 			a.collect(ev)

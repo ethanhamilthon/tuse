@@ -39,7 +39,7 @@ func (rule) Draw(c term.Canvas, r term.Rect, t term.Theme) {
 }
 
 func (a *App) draw() {
-	a.screen.Frame(func(c term.Canvas) {
+	a.screen.Frame(a.theme.Accent, func(c term.Canvas) {
 		r := a.screen.Size()
 		body, status := r.SplitBottom(statusRows)
 		rows := min(max(a.editor.Height(max(1, r.W-2*boxPadX)), 1), maxInputRows)
